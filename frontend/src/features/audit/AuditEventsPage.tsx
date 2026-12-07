@@ -42,11 +42,6 @@ function toInstant(value: string): string | undefined {
   return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString()
 }
 
-function redactedActor(id?: string, unavailable = "—") {
-  if (!id) return unavailable
-  return `…${id.slice(-6)}`
-}
-
 export function AuditEventsPage() {
   const { t, i18n } = useTranslation("common")
   const queryClient = useQueryClient()
@@ -265,10 +260,13 @@ export function AuditEventsPage() {
                       {formatDate(entry.occurredAt)}
                     </td>
                     <td
-                      className="p-3 font-mono"
-                      aria-label={t("audit.redactedActor")}
+                      className="p-3"
+                      aria-label={t("audit.actor")}
                     >
-                      {redactedActor(entry.actorUserId, t("audit.systemActor"))}
+                      {entry.actorDisplayName ??
+                        (entry.actorUserId
+                          ? t("audit.unknown")
+                          : t("audit.systemActor"))}
                     </td>
                     <td className="p-3 break-words">
                       {entry.action ?? t("audit.unknown")}

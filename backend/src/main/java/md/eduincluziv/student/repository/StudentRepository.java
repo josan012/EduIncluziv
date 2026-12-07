@@ -87,4 +87,8 @@ public interface StudentRepository extends JpaRepository<Student, UUID> {
             + "and assignment.specialistUserId = :specialistId and assignment.revokedAt is null) "
             + "group by student.status")
     List<StudentStatusCountProjection> countActiveAssignedByStatus(@Param("specialistId") UUID specialistId);
+
+    @Query("select student.status as status, count(student.id) as count from Student student "
+            + "where student.archivedAt is null group by student.status")
+    List<StudentStatusCountProjection> countActiveByStatus();
 }

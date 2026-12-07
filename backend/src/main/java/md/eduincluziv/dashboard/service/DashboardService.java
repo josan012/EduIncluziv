@@ -73,15 +73,16 @@ public class DashboardService {
     private DashboardResponse professionalDashboard(UUID specialistId, DashboardRoleProfile profile, Instant generatedAt) {
         EnumMap<StudentStatus, Long> counts = new EnumMap<>(StudentStatus.class);
         for (StudentStatus status : StudentStatus.values()) counts.put(status, 0L);
-        for (StudentStatusCountProjection count : students.countActiveAssignedByStatus(specialistId)) {
+        List<StudentStatusCountProjection> assignedCounts = students.countActiveAssignedByStatus(specialistId);
+        long assignedTotal = assignedCounts.stream().mapToLong(StudentStatusCountProjection::getCount).sum();
+        for (StudentStatusCountProjection count : students.countActiveByStatus()) {
             counts.put(count.getStatus(), count.getCount());
         }
-        long total = counts.values().stream().mapToLong(Long::longValue).sum();
         List<UpcomingAppointmentSummary> upcoming = appointments
                 .findNextAuthorizedUpcoming(specialistId, generatedAt, PageRequest.of(0, UPCOMING_APPOINTMENT_LIMIT))
                 .stream().map(DashboardService::toSummary).toList();
         return new ProfessionalDashboardResponse(profile.role(), profile.heading(), generatedAt,
-                new StudentDashboardSummary(total, counts.get(StudentStatus.CES),
+                new StudentDashboardSummary(assignedTotal, counts.get(StudentStatus.CES),
                         counts.get(StudentStatus.AT_RISK), counts.get(StudentStatus.NORMAL)), upcoming);
     }
 

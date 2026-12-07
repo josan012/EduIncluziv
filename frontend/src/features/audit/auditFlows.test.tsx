@@ -43,6 +43,7 @@ describe("administrative audit listing", () => {
             {
               id: "00000000-0000-4000-8000-000000000132",
               actorUserId: "00000000-0000-4000-8000-000000000133",
+              actorDisplayName: "Mihai Popescu",
               action: page === 0 ? "USER_SUSPENDED" : "USER_REACTIVATED",
               resourceType: "USER",
               resourceId: "CONFIDENTIAL-RESOURCE-REFERENCE",
@@ -68,7 +69,7 @@ describe("administrative audit listing", () => {
     expect(
       screen.queryByText("CONFIDENTIAL-RESOURCE-REFERENCE"),
     ).not.toBeInTheDocument()
-    expect(screen.getByText("…000133")).toBeVisible()
+    expect(screen.getByText("Mihai Popescu")).toBeVisible()
 
     await actor.type(
       screen.getByLabelText("UUID actor"),

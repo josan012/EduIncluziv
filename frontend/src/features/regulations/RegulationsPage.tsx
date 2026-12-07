@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { Eye, FileText, Search } from "lucide-react"
+import { Eye, FileText } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
@@ -37,6 +37,7 @@ import {
 } from "@/shared/ui/select"
 
 const pageSize = 12
+const filterDebounceMs = 400
 
 export function RegulationsPage() {
   const { t } = useTranslation("common")
@@ -71,14 +72,16 @@ export function RegulationsPage() {
     }
   }, [client, navigate, regulations.error])
 
-  function applyFilters(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setFilters({
-      title: draftTitle.trim() || undefined,
-      category: draftCategory || undefined,
-    })
-    setPage(0)
-  }
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setFilters({
+        title: draftTitle.trim() || undefined,
+        category: draftCategory || undefined,
+      })
+      setPage(0)
+    }, filterDebounceMs)
+    return () => window.clearTimeout(timeout)
+  }, [draftCategory, draftTitle])
 
   const rows = regulations.data?.content ?? []
   const previewRegulation = rows.find((item) => item.id === previewId)
@@ -102,9 +105,12 @@ export function RegulationsPage() {
       />
       <Card className="mb-5">
         <CardContent className="pt-6">
+          <p className="text-muted-foreground mb-4 text-sm">
+            {t("regulations.filtersAutoApply")}
+          </p>
           <form
-            className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,0.5fr)_auto]"
-            onSubmit={applyFilters}
+            className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,0.5fr)]"
+            onSubmit={(event) => event.preventDefault()}
           >
             <div className="space-y-2">
               <Label htmlFor="regulation-title-filter">
@@ -147,12 +153,6 @@ export function RegulationsPage() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="flex items-end">
-              <Button type="submit" variant="outline" className="w-full">
-                <Search aria-hidden="true" />
-                {t("regulations.search")}
-              </Button>
             </div>
           </form>
         </CardContent>

@@ -79,13 +79,14 @@ describe("regulation workflows", () => {
     const user = userEvent.setup()
     render(<App router={createTestRouter(["/content/regulations"])} />)
     expect(await screen.findByText(regulation.title)).toBeVisible()
+    expect(
+      screen.queryByRole("button", { name: "Caută" }),
+    ).not.toBeInTheDocument()
     await user.type(screen.getByLabelText("Caută după titlu"), "ghid")
     await user.click(screen.getByLabelText("Categorie"))
     await user.click(
       await screen.findByRole("option", { name: "Ghid profesional" }),
     )
-    await user.click(screen.getByRole("button", { name: "Caută" }))
-
     await waitFor(() =>
       expect(
         requested.some(

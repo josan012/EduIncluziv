@@ -59,6 +59,14 @@ public class DocumentRecord {
         archivedAt = now;
     }
 
+    public void manuallyRelease() {
+        if (status != DocumentStatus.QUARANTINED || scanStatus != DocumentScanStatus.NOT_SCANNED) {
+            throw new IllegalStateException("Only an unscanned quarantined document can be manually released.");
+        }
+        scanStatus = DocumentScanStatus.CLEAN;
+        status = DocumentStatus.AVAILABLE;
+    }
+
     public void markStorageMissing() {
         if (status == DocumentStatus.AVAILABLE || status == DocumentStatus.QUARANTINED) {
             status = DocumentStatus.STORAGE_MISSING;

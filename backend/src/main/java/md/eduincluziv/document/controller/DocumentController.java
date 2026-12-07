@@ -82,6 +82,12 @@ public class DocumentController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{documentId}/manual-release")
+    public DocumentMetadataResponse manuallyRelease(@AuthenticationPrincipal AuthenticatedUser actor,
+                                                     @PathVariable UUID documentId) {
+        return documents.manuallyRelease(actor, documentId);
+    }
+
     @PostMapping("/reconciliation")
     public DocumentReconciliationResponse reconcile(@AuthenticationPrincipal AuthenticatedUser actor) {
         accessPolicy.requireAdministrator(actor);

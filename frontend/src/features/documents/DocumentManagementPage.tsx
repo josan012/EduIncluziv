@@ -17,6 +17,7 @@ import { DocumentMetadataDialog } from "@/features/documents/DocumentMetadataDia
 import {
   documentKeys,
   useArchiveDocumentMutation,
+  useManualReleaseDocumentMutation,
   useStudentDocuments,
   useUploadDocumentMutation,
 } from "@/features/documents/documentQueries"
@@ -70,8 +71,10 @@ export function DocumentManagementPage() {
   const [downloadingId, setDownloadingId] = useState<string>()
   const [downloadError, setDownloadError] = useState<string>()
   const [archiveError, setArchiveError] = useState<string>()
+  const [releaseError, setReleaseError] = useState<string>()
   const upload = useUploadDocumentMutation()
   const archive = useArchiveDocumentMutation()
+  const manualRelease = useManualReleaseDocumentMutation()
   const studentId = selected[0]?.id
   const documents = useStudentDocuments(studentId, page, pageSize)
   const content = documents.data?.content ?? []
@@ -226,6 +229,34 @@ export function DocumentManagementPage() {
           else if (error instanceof ApiError && error.kind === "notFound")
             onNotFound()
           else setArchiveError(t("documents.archiveError"))
+        },
+      },
+    )
+  }
+
+  function releaseDocument(document: DocumentMetadata) {
+    if (!document.id || !studentId) return
+    setReleaseError(undefined)
+    manualRelease.mutate(
+      { documentId: document.id, studentId },
+      {
+        onSuccess: (released) => {
+          if (selectedDocument?.id === released.id)
+            setSelectedDocument(released)
+          setFeedback(t("documents.manualReleaseComplete"))
+        },
+        onError: (error) => {
+          if (error instanceof ApiError && error.kind === "forbidden")
+            onForbidden()
+          else if (
+            error instanceof ApiError &&
+            error.kind === "notFound" &&
+            error.code === "DOCUMENT_NOT_FOUND"
+          )
+            onNotFound()
+          else if (error instanceof ApiError && error.kind === "notFound")
+            setReleaseError(t("documents.manualReleaseUnavailable"))
+          else setReleaseError(t("documents.manualReleaseError"))
         },
       },
     )
@@ -399,6 +430,11 @@ export function DocumentManagementPage() {
                   {archiveError}
                 </p>
               )}
+              {releaseError && (
+                <Alert variant="destructive" role="alert">
+                  <AlertDescription>{releaseError}</AlertDescription>
+                </Alert>
+              )}
               {(documents.isPending || documents.isFetching) && (
                 <LoadingState />
               )}
@@ -457,6 +493,10 @@ export function DocumentManagementPage() {
                           document.uploadedByUserId === actorId &&
                           (document.status === "AVAILABLE" ||
                             document.status === "QUARANTINED")
+                        const manuallyReleasable =
+                          document.uploadedByUserId === actorId &&
+                          document.status === "QUARANTINED" &&
+                          document.scanStatus === "NOT_SCANNED"
                         return (
                           <tr key={document.id}>
                             <td className="max-w-64 p-3 font-medium break-all">
@@ -528,11 +568,32 @@ export function DocumentManagementPage() {
                                     onConfirm={() => archiveDocument(document)}
                                   />
                                 )}
-                                {!downloadable && !archivable && (
-                                  <span className="text-muted-foreground text-xs">
-                                    {t("documents.unavailable")}
-                                  </span>
+                                {manuallyReleasable && document.id && (
+                                  <ConfirmationDialog
+                                    trigger={
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={manualRelease.isPending}
+                                      >
+                                        {t("documents.manualRelease")}
+                                      </Button>
+                                    }
+                                    title={t("documents.manualReleaseTitle")}
+                                    description={t(
+                                      "documents.manualReleaseDescription",
+                                    )}
+                                    onConfirm={() => releaseDocument(document)}
+                                  />
                                 )}
+                                {!downloadable &&
+                                  !archivable &&
+                                  !manuallyReleasable && (
+                                    <span className="text-muted-foreground text-xs">
+                                      {t("documents.unavailable")}
+                                    </span>
+                                  )}
                               </div>
                             </td>
                           </tr>

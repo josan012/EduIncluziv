@@ -98,6 +98,9 @@ describe("blog workflows", () => {
       <App router={createTestRouter(["/content/blog"])} />,
     )
     expect(await screen.findByText("Safe text")).toBeVisible()
+    expect(
+      screen.queryByRole("button", { name: "Aplică filtrele" }),
+    ).not.toBeInTheDocument()
     expect(container.querySelector("img, script")).toBeNull()
     expect((window as Window & { blogXss?: boolean }).blogXss).toBeUndefined()
 
@@ -112,7 +115,6 @@ describe("blog workflows", () => {
       screen.getByLabelText("Publicat înainte de"),
       "2026-05-10T10:00",
     )
-    await user.click(screen.getByRole("button", { name: "Aplică filtrele" }))
     await waitFor(() =>
       expect(
         queries.some(

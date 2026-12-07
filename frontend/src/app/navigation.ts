@@ -66,7 +66,6 @@ export function getNavigationGroups(role?: NavigationRole): NavigationGroup[] {
         items: [
           { key: "users", path: "/admin/users", roles: ["ADMIN"] },
           { key: "classes", path: "/admin/classes", roles: ["ADMIN"] },
-          { key: "assignments", path: "/admin/assignments", roles: ["ADMIN"] },
           { key: "audit", path: "/admin/audit", roles: ["ADMIN"] },
         ],
       },

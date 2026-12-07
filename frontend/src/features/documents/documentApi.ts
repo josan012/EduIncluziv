@@ -92,6 +92,13 @@ export const documentApi = {
     )
   },
 
+  async manuallyRelease(documentId: string) {
+    const { data } = await httpClient.post<DocumentMetadata>(
+      `/documents/${encodeURIComponent(documentId)}/manual-release`,
+    )
+    return data
+  },
+
   async download(documentId: string, signal?: AbortSignal) {
     return downloadPrivateFile(
       `/documents/${encodeURIComponent(documentId)}/content`,

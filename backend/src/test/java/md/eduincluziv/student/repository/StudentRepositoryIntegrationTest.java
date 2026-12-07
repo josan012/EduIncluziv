@@ -1,6 +1,7 @@
 package md.eduincluziv.student.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -141,6 +142,36 @@ class StudentRepositoryIntegrationTest {
 
         assertThat(allVisible.getContent()).extracting(Student::getId).containsExactly(unassigned.getId());
         assertThat(assignedOnly.getTotalElements()).isZero();
+    }
+
+    @Test
+    void dashboardStatusAggregateIncludesAllActiveStudentsAndExcludesArchivedStudents() {
+        Instant now = Instant.parse("2026-01-01T00:00:00Z");
+        UserAccount specialist = activeSpecialist("dashboard-specialist@example.org", now);
+        UserAccount creator = activeSpecialist("dashboard-creator@example.org", now);
+        users.saveAllAndFlush(List.of(specialist, creator));
+        Student assignedCes = new Student("DASH-CES-ASSIGNED", "Ana", "Popa",
+                LocalDate.of(2014, 2, 1), StudentStatus.CES, null, creator.getId(), now);
+        Student unassignedCes = new Student("DASH-CES-UNASSIGNED", "Ion", "Popa",
+                LocalDate.of(2014, 3, 1), StudentStatus.CES, null, creator.getId(), now);
+        Student unassignedAtRisk = new Student("DASH-RISK-UNASSIGNED", "Maria", "Rusu",
+                LocalDate.of(2014, 4, 1), StudentStatus.AT_RISK, null, creator.getId(), now);
+        Student unassignedNormal = new Student("DASH-NORMAL-UNASSIGNED", "Victor", "Rusu",
+                LocalDate.of(2014, 5, 1), StudentStatus.NORMAL, null, creator.getId(), now);
+        Student archivedCes = new Student("DASH-CES-ARCHIVED", "Elena", "Rusu",
+                LocalDate.of(2014, 6, 1), StudentStatus.CES, null, creator.getId(), now);
+        archivedCes.archive(creator.getId(), now.plusSeconds(1));
+        students.saveAllAndFlush(List.of(assignedCes, unassignedCes, unassignedAtRisk, unassignedNormal, archivedCes));
+        assignments.saveAndFlush(new StudentSpecialistAssignment(assignedCes, specialist.getId(), creator.getId(), now));
+
+        List<StudentStatusCountProjection> counts = students.countActiveByStatus();
+
+        assertThat(counts)
+                .extracting(StudentStatusCountProjection::getStatus, StudentStatusCountProjection::getCount)
+                .containsExactlyInAnyOrder(
+                        tuple(StudentStatus.CES, 2L),
+                        tuple(StudentStatus.AT_RISK, 1L),
+                        tuple(StudentStatus.NORMAL, 1L));
     }
 
     @Test

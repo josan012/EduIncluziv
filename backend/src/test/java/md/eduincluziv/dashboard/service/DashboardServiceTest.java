@@ -37,25 +37,30 @@ class DashboardServiceTest {
     private final DashboardService service = new DashboardService(access, profiles, students, appointments, users, audit, clock);
 
     @Test
-    void professionalDashboardUsesCurrentRoleAndAssignmentScopedAggregate() {
+    void professionalDashboardUsesAllActiveStudentsForChartAndKeepsAssignedTotalScoped() {
         UUID userId = UUID.randomUUID();
         AuthenticatedUser actor = new AuthenticatedUser(userId, "psych@example.org", "Psych", "hash", Role.PSYCHOLOGIST);
         when(access.requireActiveRole(userId, Set.of(Role.ADMIN, Role.PSYCHOLOGIST,
                 Role.PSYCHOPEDAGOGUE, Role.SUPPORT_TEACHER))).thenReturn(Role.PSYCHOLOGIST);
         when(profiles.dashboardProfile(Role.PSYCHOLOGIST)).thenReturn(
                 new DashboardRoleProfile(Role.PSYCHOLOGIST, ReportType.PSYCHOLOGICAL, "Psychology"));
-        StudentStatusCountProjection ces = projection(StudentStatus.CES, 2);
-        StudentStatusCountProjection risk = projection(StudentStatus.AT_RISK, 1);
-        when(students.countActiveAssignedByStatus(userId)).thenReturn(List.of(ces, risk));
+        StudentStatusCountProjection assignedCes = projection(StudentStatus.CES, 2);
+        StudentStatusCountProjection assignedRisk = projection(StudentStatus.AT_RISK, 1);
+        StudentStatusCountProjection allCes = projection(StudentStatus.CES, 19);
+        StudentStatusCountProjection allRisk = projection(StudentStatus.AT_RISK, 4);
+        StudentStatusCountProjection allNormal = projection(StudentStatus.NORMAL, 6);
+        when(students.countActiveAssignedByStatus(userId)).thenReturn(List.of(assignedCes, assignedRisk));
+        when(students.countActiveByStatus()).thenReturn(List.of(allCes, allRisk, allNormal));
         when(appointments.findNextAuthorizedUpcoming(eq(userId), eq(clock.instant()), any())).thenReturn(List.of());
 
         ProfessionalDashboardResponse result = (ProfessionalDashboardResponse) service.getDashboard(actor);
 
         assertEquals(3, result.students().assignedTotal());
-        assertEquals(2, result.students().ces());
-        assertEquals(1, result.students().atRisk());
-        assertEquals(0, result.students().normal());
+        assertEquals(19, result.students().ces());
+        assertEquals(4, result.students().atRisk());
+        assertEquals(6, result.students().normal());
         verify(students).countActiveAssignedByStatus(userId);
+        verify(students).countActiveByStatus();
         verify(appointments).findNextAuthorizedUpcoming(eq(userId), eq(clock.instant()), any());
         verify(audit).recordSensitiveAccess(userId, "DASHBOARD_READ", "DASHBOARD", null, "SUCCEEDED");
     }

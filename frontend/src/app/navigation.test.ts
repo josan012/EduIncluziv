@@ -15,7 +15,6 @@ describe("role-aware navigation model", () => {
     ).toEqual([
       "/admin/users",
       "/admin/classes",
-      "/admin/assignments",
       "/admin/audit",
       "/content/blog",
       "/content/regulations",

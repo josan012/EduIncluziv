@@ -132,6 +132,24 @@ public class DocumentService {
         audit.record(actor.id(), "DOCUMENT_ARCHIVED", "DOCUMENT", documentId, "SUCCEEDED");
     }
 
+    @Transactional
+    public DocumentMetadataResponse manuallyRelease(AuthenticatedUser actor, UUID documentId) {
+        protectedAccess.authorize(actor, documentId);
+        DocumentRecord document = documents.findById(documentId).orElseThrow(this::notFound);
+        if (!document.getUploadedByUserId().equals(actor.id())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "DOCUMENT_NOT_FOUND", "The requested document was not found.");
+        }
+        try {
+            document.manuallyRelease();
+        } catch (IllegalStateException exception) {
+            throw new ApiException(HttpStatus.CONFLICT, "DOCUMENT_NOT_RELEASABLE",
+                    "The document cannot be manually released in its current state.");
+        }
+        audit.recordSensitiveAccess(actor.id(), "DOCUMENT_MANUALLY_RELEASED", "DOCUMENT", documentId,
+                "SUCCEEDED");
+        return toResponse(document);
+    }
+
     private void registerRollbackCleanup(String key) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCompletion(int status) {

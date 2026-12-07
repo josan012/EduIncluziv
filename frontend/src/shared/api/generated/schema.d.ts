@@ -1252,6 +1252,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{documentId}/manual-release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["manuallyRelease_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2303,6 +2319,7 @@ export interface components {
             outcome?: string;
             /** Format: date-time */
             occurredAt?: string;
+            actorDisplayName?: string;
         };
         PageAuditEventResponse: {
             /** Format: int32 */
@@ -14601,6 +14618,150 @@ export interface operations {
             };
             /** @description The caller has exceeded a request rate limit. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type?: unknown;
+                        title?: unknown;
+                        status?: unknown;
+                        detail?: unknown;
+                        instance?: unknown;
+                        code?: unknown;
+                        fieldErrors?: unknown;
+                    };
+                };
+            };
+            /** @description An unexpected server error occurred. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type?: unknown;
+                        title?: unknown;
+                        status?: unknown;
+                        detail?: unknown;
+                        instance?: unknown;
+                        code?: unknown;
+                        fieldErrors?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    manuallyRelease_4: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token returned by GET /api/v1/auth/csrf. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DocumentMetadataResponse"];
+                };
+            };
+            /** @description Invalid request or domain validation failure. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type?: unknown;
+                        title?: unknown;
+                        status?: unknown;
+                        detail?: unknown;
+                        instance?: unknown;
+                        code?: unknown;
+                        fieldErrors?: unknown;
+                    };
+                };
+            };
+            /** @description Authentication is required or the session is no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type?: unknown;
+                        title?: unknown;
+                        status?: unknown;
+                        detail?: unknown;
+                        instance?: unknown;
+                        code?: unknown;
+                        fieldErrors?: unknown;
+                    };
+                };
+            };
+            /** @description The caller is not authorized for this operation or resource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type?: unknown;
+                        title?: unknown;
+                        status?: unknown;
+                        detail?: unknown;
+                        instance?: unknown;
+                        code?: unknown;
+                        fieldErrors?: unknown;
+                    };
+                };
+            };
+            /** @description The resource does not exist or is not visible to this caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type?: unknown;
+                        title?: unknown;
+                        status?: unknown;
+                        detail?: unknown;
+                        instance?: unknown;
+                        code?: unknown;
+                        fieldErrors?: unknown;
+                    };
+                };
+            };
+            /** @description The request conflicts with current resource state or version. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type?: unknown;
+                        title?: unknown;
+                        status?: unknown;
+                        detail?: unknown;
+                        instance?: unknown;
+                        code?: unknown;
+                        fieldErrors?: unknown;
+                    };
+                };
+            };
+            /** @description The request media type is unsupported. */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -97,3 +97,22 @@ export function useArchiveDocumentMutation() {
     },
   })
 }
+
+export function useManualReleaseDocumentMutation() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { documentId: string; studentId: string }) =>
+      documentApi.manuallyRelease(input.documentId),
+    gcTime: 0,
+    onSuccess: (document, input) => {
+      if (document.id)
+        client.setQueryData(documentKeys.detail(document.id), document)
+      void client.invalidateQueries({
+        queryKey: [...documentKeys.lists(), input.studentId],
+      })
+      void client.invalidateQueries({
+        queryKey: dossierKeys.student(input.studentId),
+      })
+    },
+  })
+}

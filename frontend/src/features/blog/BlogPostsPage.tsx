@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
 import { ArrowRight, Plus } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
@@ -35,6 +35,7 @@ import {
 } from "@/shared/ui/select"
 
 const pageSize = 12
+const filterDebounceMs = 400
 const writers = ["ADMIN", "PSYCHOLOGIST", "PSYCHOPEDAGOGUE", "SUPPORT_TEACHER"]
 
 export function BlogPostsPage() {
@@ -57,9 +58,22 @@ export function BlogPostsPage() {
       publishedTo: "",
     },
   })
+  const { handleSubmit, setError } = form
   const selectedStatus = useWatch({
     control: form.control,
     name: "status",
+  })
+  const authorId = useWatch({
+    control: form.control,
+    name: "authorId",
+  })
+  const publishedFrom = useWatch({
+    control: form.control,
+    name: "publishedFrom",
+  })
+  const publishedTo = useWatch({
+    control: form.control,
+    name: "publishedTo",
   })
   const params = useMemo(
     () => ({ ...filters, page, size: pageSize }),
@@ -79,26 +93,44 @@ export function BlogPostsPage() {
     }
   }, [client, navigate, posts.error])
 
-  function applyFilters(values: BlogListFilterValues) {
-    const publishedFrom = toInstant(values.publishedFrom)
-    const publishedTo = toInstant(values.publishedTo)
-    if (publishedFrom && publishedTo && publishedTo <= publishedFrom) {
-      form.setError("publishedTo", {
-        type: "validate",
-        message: "invalidDateRange",
+  const applyFilters = useCallback(
+    (values: BlogListFilterValues) => {
+      const publishedFromInstant = toInstant(values.publishedFrom)
+      const publishedToInstant = toInstant(values.publishedTo)
+      if (
+        publishedFromInstant &&
+        publishedToInstant &&
+        publishedToInstant <= publishedFromInstant
+      ) {
+        setError("publishedTo", {
+          type: "validate",
+          message: "invalidDateRange",
+        })
+        return
+      }
+      setFilters({
+        status: values.status || undefined,
+        authorId: values.authorId || undefined,
+        publishedFrom: publishedFromInstant,
+        publishedTo: publishedToInstant,
+        page: 0,
+        size: pageSize,
       })
-      return
-    }
-    setFilters({
-      status: values.status || undefined,
-      authorId: values.authorId || undefined,
-      publishedFrom,
-      publishedTo,
-      page: 0,
-      size: pageSize,
-    })
-    setPage(0)
-  }
+      setPage(0)
+    },
+    [setError],
+  )
+  const submitFilters = useMemo(
+    () => handleSubmit(applyFilters),
+    [applyFilters, handleSubmit],
+  )
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      void submitFilters()
+    }, filterDebounceMs)
+    return () => window.clearTimeout(timeout)
+  }, [authorId, publishedFrom, publishedTo, selectedStatus, submitFilters])
 
   const content = posts.data?.content ?? []
   const pageCount = posts.data?.totalPages ?? 0
@@ -123,9 +155,12 @@ export function BlogPostsPage() {
 
       <Card className="mb-5">
         <CardContent className="pt-6">
+          <p className="text-muted-foreground mb-4 text-sm">
+            {t("blog.filtersAutoApply")}
+          </p>
           <form
-            className="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
-            onSubmit={form.handleSubmit(applyFilters)}
+            className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
+            onSubmit={(event) => event.preventDefault()}
           >
             <div className="space-y-2">
               <Label htmlFor="blog-status-filter">
@@ -194,11 +229,6 @@ export function BlogPostsPage() {
                   {t("blog.invalidDateRange")}
                 </p>
               )}
-            </div>
-            <div className="flex items-end">
-              <Button type="submit" variant="outline" className="w-full">
-                {t("blog.applyFilters")}
-              </Button>
             </div>
           </form>
         </CardContent>

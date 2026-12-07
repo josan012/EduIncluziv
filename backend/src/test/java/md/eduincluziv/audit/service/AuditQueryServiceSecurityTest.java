@@ -15,6 +15,7 @@ import md.eduincluziv.audit.repository.AuditEventRepository;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.repository.UserAccountRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -31,7 +32,7 @@ class AuditQueryServiceSecurityTest {
                 Role.PSYCHOLOGIST);
         doThrow(new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Denied."))
                 .when(access).requireActiveAdministrator(actorId);
-        AuditQueryService service = new AuditQueryService(events, access, audit);
+        AuditQueryService service = new AuditQueryService(events, access, audit, mock(UserAccountRepository.class));
 
         assertThrows(ApiException.class, () -> service.list(actor, null, null, null, null, null, 0, 25));
 
@@ -48,7 +49,8 @@ class AuditQueryServiceSecurityTest {
         AuthenticatedUser actor = new AuthenticatedUser(actorId, "admin@example.org", "Admin", "hash", Role.ADMIN);
         when(events.findFiltered(isNull(), isNull(), isNull(), isNull(), isNull(), any()))
                 .thenReturn(Page.empty());
-        AuditQueryService service = new AuditQueryService(events, access, audit);
+        UserAccountRepository users = mock(UserAccountRepository.class);
+        AuditQueryService service = new AuditQueryService(events, access, audit, users);
 
         assertEquals(0, service.list(actor, null, null, null, null, null, 0, 25).getTotalElements());
 
