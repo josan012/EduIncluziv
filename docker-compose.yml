@@ -1,0 +1,59 @@
+services:
+  # Optional frontend image for local reverse-proxy testing. The Spring Boot
+  # application remains a host-run service; no backend container is defined.
+  frontend:
+    profiles: [frontend]
+    image: eduincluziv-frontend:local
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8081}:8080"
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-http://host.docker.internal:8080}
+      FORWARDED_PROTO: ${FRONTEND_FORWARDED_PROTO:-http}
+      FORWARDED_PORT: ${FRONTEND_FORWARDED_PORT:-8081}
+      NGINX_ENVSUBST_FILTER: '^(API_UPSTREAM|FORWARDED_PROTO|FORWARDED_PORT)$'
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /etc/nginx/conf.d:rw,noexec,nosuid,size=1m,uid=101,gid=101,mode=0755
+      - /tmp:rw,noexec,nosuid,size=16m,uid=101,gid=101,mode=1777
+      - /var/cache/nginx:rw,noexec,nosuid,size=16m,uid=101,gid=101,mode=0755
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 100
+
+  # Opt in only when testing against a local SMTP inbox:
+  # `docker compose --profile mailpit up -d mailpit`.
+  mailpit:
+    profiles: [mailpit]
+    image: axllent/mailpit:v1.27.8
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DATABASE_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres-data:

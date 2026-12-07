@@ -1,0 +1,11 @@
+package md.eduincluziv.appointment.domain;
+
+public enum AppointmentActivityType {
+    PSYCHOLOGICAL_COUNSELING,
+    PSYCHOPEDAGOGICAL_ACTIVITY,
+    COGNITIVE_STIMULATION,
+    SPECIALIZED_INTERVENTION,
+    EDUCATIONAL_ACTIVITY,
+    ASSISTED_LESSON,
+    PERSONAL
+}

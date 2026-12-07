@@ -1,0 +1,21 @@
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+management:
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
+# Spring MVC can include a shortened representation of response bodies in DEBUG
+# logs. Keep framework request/response logging at INFO in production.
+logging:
+  level:
+    root: INFO
+    org.springframework.web: INFO
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
+    org.hibernate.orm.jdbc.bind: WARN

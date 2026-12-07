@@ -1,0 +1,43 @@
+package md.eduincluziv.report.factory;
+
+import md.eduincluziv.report.domain.ReportType;
+import md.eduincluziv.assessment.repository.AssessmentRepository;
+import md.eduincluziv.session.repository.ProfessionalSessionRepository;
+import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.user.domain.Role;
+
+abstract class AbstractSpecialistModuleFactory implements SpecialistModuleFactory {
+    private final ReportType reportType;
+    private final Role requiredRole;
+    private final String title;
+    private final AssessmentRepository assessments;
+    private final ProfessionalSessionRepository sessions;
+    AbstractSpecialistModuleFactory(ReportType reportType, Role requiredRole, String title,
+                                    AssessmentRepository assessments, ProfessionalSessionRepository sessions) {
+        this.reportType = reportType; this.requiredRole = requiredRole; this.title = title;
+        this.assessments = assessments; this.sessions = sessions;
+    }
+    @Override public ReportType reportType() { return reportType; }
+    @Override public DashboardRoleProfile dashboardRoleProfile() {
+        return new DashboardRoleProfile(requiredRole, reportType, title);
+    }
+    @Override public ReportStatisticsProvider createStatisticsProvider() {
+        return new RepositoryReportStatisticsProvider(reportType, assessments, sessions);
+    }
+    @Override public ReportSectionProvider createSectionProvider() { return new SummaryReportSectionProvider(reportType); }
+    @Override public ReportIdentityPolicy createIdentityPolicy() {
+        return new ReportIdentityPolicy() {
+            @Override public ReportType reportType() { return reportType; }
+            @Override public String title() { return title; }
+            @Override public void authorize(AuthenticatedUser actor, ReportType requestedType) {
+                if (reportType == ReportType.INSTITUTIONAL)
+                    throw new md.eduincluziv.common.exception.ApiException(org.springframework.http.HttpStatus.FORBIDDEN,
+                            "INSTITUTIONAL_REPORT_POLICY_UNCONFIGURED",
+                            "Institutional reporting is unavailable until an aggregation policy is approved.");
+                if (requestedType != reportType || actor == null || actor.role() != requiredRole)
+                    throw new md.eduincluziv.common.exception.ApiException(org.springframework.http.HttpStatus.FORBIDDEN,
+                            "REPORT_TYPE_FORBIDDEN", "The requested report type is not available to this account.");
+            }
+        };
+    }
+}

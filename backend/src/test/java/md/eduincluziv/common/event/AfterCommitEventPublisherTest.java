@@ -1,0 +1,10 @@
+package md.eduincluziv.common.event;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;import static org.mockito.Mockito.*;import java.util.List;import org.junit.jupiter.api.AfterEach;import org.junit.jupiter.api.Test;import org.springframework.context.ApplicationEventPublisher;import org.springframework.transaction.support.TransactionSynchronization;import org.springframework.transaction.support.TransactionSynchronizationManager;
+class AfterCommitEventPublisherTest{
+ @AfterEach void cleanup(){if(TransactionSynchronizationManager.isSynchronizationActive())TransactionSynchronizationManager.clearSynchronization();}
+ private record SampleEvent() implements DomainEvent {}
+ @Test void publishesAfterSuccessfulCommitOnly(){ApplicationEventPublisher p=mock(ApplicationEventPublisher.class);AfterCommitEventPublisher publisher=new AfterCommitEventPublisher(p);DomainEvent event=new SampleEvent();TransactionSynchronizationManager.initSynchronization();publisher.publish(event);verifyNoInteractions(p);List<TransactionSynchronization> sync=TransactionSynchronizationManager.getSynchronizations();sync.forEach(TransactionSynchronization::afterCommit);verify(p).publishEvent(event);}
+ @Test void publishesImmediatelyWithoutTransaction(){ApplicationEventPublisher p=mock(ApplicationEventPublisher.class);DomainEvent event=new SampleEvent();new AfterCommitEventPublisher(p).publish(event);verify(p).publishEvent(event);}
+ @Test void rollbackCompletionDoesNotDispatchRegisteredEvent(){ApplicationEventPublisher p=mock(ApplicationEventPublisher.class);DomainEvent event=new SampleEvent();TransactionSynchronizationManager.initSynchronization();new AfterCommitEventPublisher(p).publish(event);TransactionSynchronizationManager.getSynchronizations().forEach(s->s.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));verifyNoInteractions(p);}
+ @Test void noncriticalListenerFailureDoesNotEscapePublisher(){ApplicationEventPublisher p=mock(ApplicationEventPublisher.class);doThrow(new IllegalStateException("observer failed")).when(p).publishEvent(any(Object.class));assertDoesNotThrow(()->new AfterCommitEventPublisher(p).publish(new SampleEvent()));}
+}

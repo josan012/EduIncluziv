@@ -1,0 +1,6 @@
+package md.eduincluziv.user.command;
+import static org.junit.jupiter.api.Assertions.*;import static org.mockito.Mockito.*;import java.util.Set;import java.util.UUID;import md.eduincluziv.common.exception.ApiException;import md.eduincluziv.security.AuthenticatedUser;import md.eduincluziv.user.domain.Role;import md.eduincluziv.user.service.UserAccessService;import org.junit.jupiter.api.Test;
+class CommandExecutorTest{
+ @Test void validatesAdministratorBeforeDispatch(){UserAccessService access=mock(UserAccessService.class);CommandExecutor executor=new CommandExecutor(access);AuthenticatedUser actor=mock(AuthenticatedUser.class);when(actor.id()).thenReturn(UUID.randomUUID());Command<String> command=received->{assertSame(actor,received);return "done";};assertEquals("done",executor.execute(actor,command));verify(access).requireActiveRole(actor.id(),Set.of(Role.ADMIN));}
+ @Test void deniedAdministratorNeverDispatches(){UserAccessService access=mock(UserAccessService.class);doThrow(new ApiException(org.springframework.http.HttpStatus.FORBIDDEN,"DENIED","denied")).when(access).requireActiveRole(any(),anySet());CommandExecutor executor=new CommandExecutor(access);AuthenticatedUser actor=mock(AuthenticatedUser.class);Command<String> command=mock(Command.class);assertThrows(ApiException.class,()->executor.execute(actor,command));verifyNoInteractions(command);}
+}

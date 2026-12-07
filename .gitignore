@@ -1,0 +1,88 @@
+# ==============================
+# Environment variables
+# ==============================
+.env
+.env.*
+!.env.example
+
+# ==============================
+# Java / Maven
+# ==============================
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Maven Wrapper
+!.mvn/wrapper/maven-wrapper.jar
+
+# ==============================
+# Node.js / React
+# ==============================
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==============================
+# IDE
+# ==============================
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# ==============================
+# Operating system
+# ==============================
+.DS_Store
+Thumbs.db
+
+# ==============================
+# Application logs
+# ==============================
+logs/
+*.log
+
+# ==============================
+# Local application data
+# ==============================
+uploads/
+storage/
+backups/
+postgres-data/
+minio-data/
+
+# ==============================
+# Security
+# ==============================
+*.pem
+*.key
+*.p12
+*.jks
+
+# ==============================
+# Temporary files
+# ==============================
+tmp/
+temp/
+*.tmp
+*.swp
+
+# ==============================
+# Project documentation and agent instructions
+# ==============================
+/docs/
+AGENTS.md
+.agents/
+backend/var/private-documents/

@@ -1,0 +1,106 @@
+spring:
+  application:
+    name: eduincluziv-backend
+  config:
+    import: optional:file:../.env[.properties]
+  profiles:
+    default: dev
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/eduincluziv}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SPRING_MAIL_AUTH:false}
+          starttls:
+            enable: ${SPRING_MAIL_STARTTLS_ENABLE:false}
+            required: ${SPRING_MAIL_STARTTLS_REQUIRED:false}
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+  session:
+    store-type: jdbc
+    timeout: 30m
+    jdbc:
+      initialize-schema: never
+      table-name: SPRING_SESSION
+  mvc:
+    problemdetails:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: ${DOCUMENT_MAX_SIZE:10MB}
+      max-request-size: ${DOCUMENT_MAX_REQUEST_SIZE:11MB}
+  jackson:
+    time-zone: ${APPLICATION_TIME_ZONE:Europe/Chisinau}
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+app:
+  documents:
+    storage-path: ${DOCUMENT_STORAGE_PATH:./var/private-documents}
+    max-size-bytes: ${DOCUMENT_MAX_SIZE_BYTES:10485760}
+  reports:
+    calendar:
+      academic-year-start-month: ${REPORT_ACADEMIC_YEAR_START_MONTH:9}
+      academic-year-start-day: ${REPORT_ACADEMIC_YEAR_START_DAY:1}
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:5173}
+  mail:
+    from: ${MAIL_FROM:no-reply@localhost}
+  security:
+    allowed-origins: ${FRONTEND_ORIGINS:http://localhost:5173}
+    mfa:
+      encryption-secret: ${MFA_ENCRYPTION_SECRET:}
+      encryption-salt: ${MFA_ENCRYPTION_SALT:}
+    rate-limit:
+      enabled: ${AUTH_RATE_LIMIT_ENABLED:true}
+
+logging:
+  pattern:
+    level: "%5p [requestId:%X{requestId:-}]"
+  level:
+    org.springframework.security: WARN
