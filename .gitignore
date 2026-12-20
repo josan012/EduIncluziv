@@ -82,7 +82,9 @@ temp/
 # ==============================
 # Project documentation and agent instructions
 # ==============================
-/docs/
+# Keep the API contract available to clean frontend CI checkouts.
+/docs/*
+!/docs/openapi.json
 AGENTS.md
 .agents/
 backend/var/private-documents/
