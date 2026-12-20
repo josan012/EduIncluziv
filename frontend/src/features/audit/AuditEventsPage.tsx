@@ -259,10 +259,7 @@ export function AuditEventsPage() {
                     <td className="p-3 whitespace-nowrap">
                       {formatDate(entry.occurredAt)}
                     </td>
-                    <td
-                      className="p-3"
-                      aria-label={t("audit.actor")}
-                    >
+                    <td className="p-3" aria-label={t("audit.actor")}>
                       {entry.actorDisplayName ??
                         (entry.actorUserId
                           ? t("audit.unknown")

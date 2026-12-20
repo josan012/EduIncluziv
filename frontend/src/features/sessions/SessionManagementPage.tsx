@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 
 import { assessmentKeys } from "@/features/assessments/assessmentQueries"
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import {
   type ActivityType,
   type ProfessionalSession,

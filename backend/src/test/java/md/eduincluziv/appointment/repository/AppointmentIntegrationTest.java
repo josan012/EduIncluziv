@@ -67,7 +67,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         SingleAppointmentScheduleStrategy.class, WeeklyAppointmentScheduleStrategy.class,
         InstitutionalCalendar.class, PostgresAppointmentConflictLock.class,
         StudentAccessPolicy.class, UserAccessService.class, AuditService.class, TimeConfiguration.class})
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class AppointmentIntegrationTest {
 
     @Container

@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event"
 import { http, HttpResponse } from "msw"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { App, queryClient } from "@/app/App"
+import { App } from "@/app/App"
+import { queryClient } from "@/app/queryClient"
 import { createTestRouter } from "@/app/router"
 import { blogKeys } from "@/features/blog/blogQueries"
 import { server } from "@/test/server"
@@ -324,9 +325,14 @@ describe("blog workflows", () => {
     ).toBeUndefined()
   })
 
-  it("uploads only the backend-supported multipart image and downloads attachments privately", async () => {
+  it("uploads a supported multipart PDF and downloads its content privately", async () => {
     asRole()
     let multipart: FormData | undefined
+    const pdfAttachment = {
+      ...attachment,
+      originalFilename: "new-document.pdf",
+      mediaType: "application/pdf",
+    }
     const createObjectUrl = vi
       .spyOn(URL, "createObjectURL")
       .mockReturnValue("blob:blog-attachment")
@@ -341,7 +347,7 @@ describe("blog workflows", () => {
       http.get(`${api}/blog-posts/${postId}/attachments`, () =>
         HttpResponse.json({
           ...emptyPage(),
-          content: [attachment],
+          content: [pdfAttachment],
           totalElements: 1,
           totalPages: 1,
         }),
@@ -350,17 +356,17 @@ describe("blog workflows", () => {
         `${api}/blog-posts/${postId}/attachments`,
         async ({ request }) => {
           multipart = await request.formData()
-          return HttpResponse.json(attachment)
+          return HttpResponse.json(pdfAttachment)
         },
       ),
       http.get(
         `${api}/blog-posts/${postId}/attachments/${attachmentId}/content`,
         ({ request }) => {
-          expect(request.headers.get("accept")).toContain("image/png")
-          return new HttpResponse(new Uint8Array([137, 80, 78, 71]), {
+          expect(request.headers.get("accept")).toContain("application/pdf")
+          return new HttpResponse(new TextEncoder().encode("%PDF-1.7"), {
             headers: {
-              "Content-Type": "image/png",
-              "Content-Disposition": 'attachment; filename="image.png"',
+              "Content-Type": "application/pdf",
+              "Content-Disposition": 'attachment; filename="new-document.pdf"',
             },
           })
         },
@@ -369,20 +375,20 @@ describe("blog workflows", () => {
     const user = userEvent.setup()
     render(<App router={createTestRouter([`/content/blog/${postId}`])} />)
     const file = new File(
-      [new Uint8Array([137, 80, 78, 71])],
-      "new-image.png",
-      { type: "image/png" },
+      [new TextEncoder().encode("%PDF-1.7")],
+      "new-document.pdf",
+      { type: "application/pdf" },
     )
     await user.upload(
-      await screen.findByLabelText("Alegeți imaginea atașată"),
+      await screen.findByLabelText("Alegeți un fișier atașat"),
       file,
     )
-    await user.click(screen.getByRole("button", { name: "Încarcă imaginea" }))
+    await user.click(screen.getByRole("button", { name: "Încarcă fișierele" }))
     await waitFor(() => expect(multipart).toBeDefined())
-    expect(multipart?.get("file")).toMatchObject({ name: "new-image.png" })
+    expect(multipart?.get("file")).toMatchObject({ name: "new-document.pdf" })
 
     await user.click(
-      await screen.findByRole("button", { name: "Descarcă imaginea" }),
+      await screen.findByRole("button", { name: "Descarcă fișierul" }),
     )
     await waitFor(() => expect(createObjectUrl).toHaveBeenCalledOnce())
     await waitFor(() =>

@@ -68,7 +68,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         CompletedPlanState.class, ArchivedPlanState.class, EducationPlanMapper.class, ObjectiveMapper.class,
         ProgressEntryMapper.class, StudentAccessPolicy.class, UserAccessService.class, AuditService.class,
         TimeConfiguration.class})
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class EducationPlanIntegrationTest {
     @Container
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17-alpine");

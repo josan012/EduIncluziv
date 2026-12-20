@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { App, queryClient } from "@/app/App"
+import { App } from "@/app/App"
+import { queryClient } from "@/app/queryClient"
 import { createTestRouter } from "@/app/router"
 
 afterEach(() => queryClient.clear())

@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import {
   reportApi,
   type ReportMetadata,
@@ -299,7 +299,7 @@ export function ReportsPage() {
         <AlertDescription>{t("reports.summaryInfo")}</AlertDescription>
       </Alert>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>{t("reports.generateTitle")}</CardTitle>
             <CardDescription>
@@ -425,7 +425,7 @@ export function ReportsPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>{t("reports.historyTitle")}</CardTitle>
             <CardDescription>{t("reports.historyDescription")}</CardDescription>

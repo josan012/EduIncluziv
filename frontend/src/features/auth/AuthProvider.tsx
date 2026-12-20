@@ -1,9 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  createContext,
   type ReactNode,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -11,25 +9,14 @@ import {
 } from "react"
 
 import { authApi, type UserResponse } from "@/features/auth/authApi"
+import {
+  AuthContext,
+  type AuthContextValue,
+  type AuthenticationState,
+} from "@/features/auth/authContext"
 import { authQueryKeys } from "@/features/auth/authQueryKeys"
 import { clearCsrfToken } from "@/shared/api/httpClient"
 import { ApiError } from "@/shared/api/normalizeApiError"
-
-export type AuthenticationState =
-  "bootstrapping" | "authenticated" | "unauthenticated" | "unavailable"
-
-interface AuthContextValue {
-  state: AuthenticationState
-  user: UserResponse | undefined
-  mfaChallenge: boolean
-  refresh(): Promise<void>
-  acceptUser(user: UserResponse): void
-  beginMfaChallenge(): void
-  clearMfaChallenge(): void
-  clearSession(): void
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null)
 
 function removePrincipalBoundQueries(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -143,10 +130,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth(): AuthContextValue {
-  const value = useContext(AuthContext)
-  if (!value) throw new Error("useAuth must be used within AuthProvider")
-  return value
 }

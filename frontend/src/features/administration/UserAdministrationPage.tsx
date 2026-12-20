@@ -15,8 +15,8 @@ import {
   AccountRoleBadge,
   AdminError,
 } from "@/features/administration/adminShared"
-import { useAuth } from "@/features/auth/AuthProvider"
 import { PermissionGuard } from "@/features/auth/RouteGuards"
+import { useAuth } from "@/features/auth/useAuth"
 import { DataTable } from "@/shared/components/DataTable"
 import { PageContainer } from "@/shared/components/PageContainer"
 import { PageHeader } from "@/shared/components/PageHeader"
@@ -48,8 +48,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu"
-import { Label } from "@/shared/ui/label"
 import { Input } from "@/shared/ui/input"
+import { Label } from "@/shared/ui/label"
 import {
   Select,
   SelectContent,

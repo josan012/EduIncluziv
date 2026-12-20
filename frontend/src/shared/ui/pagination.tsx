@@ -7,7 +7,8 @@ import {
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 
-import { type Button, buttonVariants } from "@/shared/ui/button"
+import { type Button } from "@/shared/ui/button"
+import { buttonVariants } from "@/shared/ui/buttonVariants"
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   const { t } = useTranslation("common")

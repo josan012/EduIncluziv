@@ -61,7 +61,7 @@ import md.eduincluziv.user.service.UserAccessService;
 @Import({StudentAccessPolicy.class, UserAccessService.class, AssessmentService.class, AssessmentValidator.class,
         AssessmentMapper.class, ProfessionalSessionService.class, ProfessionalSessionValidator.class,
         ProfessionalSessionMapper.class, AuditService.class, TimeConfiguration.class})
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class StudentRepositoryIntegrationTest {
 
     @Container

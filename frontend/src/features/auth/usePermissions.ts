@@ -6,7 +6,7 @@ import {
   hasRole,
   type PermissionName,
 } from "@/features/auth/authorization"
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 
 export function usePermissions() {
   const { user } = useAuth()

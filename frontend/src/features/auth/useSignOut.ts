@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router"
 
 import { authApi } from "@/features/auth/authApi"
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import { ApiError } from "@/shared/api/normalizeApiError"
 
 export function useSignOut() {

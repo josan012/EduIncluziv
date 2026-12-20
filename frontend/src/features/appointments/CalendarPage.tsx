@@ -26,7 +26,7 @@ import {
   INSTITUTIONAL_ZONE,
   toCalendarAppointmentTime,
 } from "@/features/appointments/appointmentTime"
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import { ApiError } from "@/shared/api/normalizeApiError"
 import { ConfirmationDialog } from "@/shared/components/ConfirmationDialog"
 import { PageContainer } from "@/shared/components/PageContainer"

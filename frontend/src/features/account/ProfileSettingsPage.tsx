@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
 import { authApi, type UpdateProfileRequest } from "@/features/auth/authApi"
-import { useAuth } from "@/features/auth/AuthProvider"
 import { authQueryKeys } from "@/features/auth/authQueryKeys"
+import { useAuth } from "@/features/auth/useAuth"
 import { ApiError } from "@/shared/api/normalizeApiError"
 import { FormField } from "@/shared/components/FormField"
 import {

@@ -6,7 +6,7 @@ import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
 
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import { type BlogListParams, blogStatuses } from "@/features/blog/blogApi"
 import { blogKeys, useBlogPosts } from "@/features/blog/blogQueries"
 import type { BlogListFilterValues } from "@/features/blog/blogSchemas"

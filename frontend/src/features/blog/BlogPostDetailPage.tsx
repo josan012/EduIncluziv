@@ -5,7 +5,7 @@ import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import { blogApi, type BlogAttachment } from "@/features/blog/blogApi"
 import { BlogImageGallery } from "@/features/blog/BlogImageGallery"
 import {

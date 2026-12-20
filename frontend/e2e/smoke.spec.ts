@@ -321,8 +321,7 @@ test("responsive shell keeps navigation usable and has no automated accessibilit
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/")
   await page.getByRole("button", { name: "Schimbă tema" }).click()
-  await page.getByRole("menuitemradio", { name: "Temă întunecată" }).click()
-  await page.waitForTimeout(200)
+  await expect(page.locator("html")).toHaveClass(/dark/)
   const darkResults = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze()
@@ -526,7 +525,6 @@ test("locale and theme controls persist only non-sensitive preferences", async (
     page.getByRole("heading", { name: "Professional dashboard" }),
   ).toBeVisible()
   await page.getByRole("button", { name: "Change theme" }).click()
-  await page.getByRole("menuitemradio", { name: "Dark theme" }).click()
   await expect(page.locator("html")).toHaveClass(/dark/)
   expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual([
     "eduincluziv.language",

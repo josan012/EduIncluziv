@@ -7,7 +7,7 @@ import { NavLink } from "react-router"
 import { z } from "zod"
 
 import { authApi } from "@/features/auth/authApi"
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import { ApiError } from "@/shared/api/normalizeApiError"
 import { PageContainer } from "@/shared/components/PageContainer"
 import { PageHeader } from "@/shared/components/PageHeader"

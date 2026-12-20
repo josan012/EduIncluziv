@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 
-import { useAuth } from "@/features/auth/AuthProvider"
 import { PermissionGuard } from "@/features/auth/RouteGuards"
+import { useAuth } from "@/features/auth/useAuth"
 import { stageDossierStudent } from "@/features/dossier/dossierNavigation"
 import {
   type Student,

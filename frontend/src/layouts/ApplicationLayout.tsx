@@ -13,7 +13,7 @@ import { NavLink, Outlet, useLocation } from "react-router"
 
 import type { NavigationRole } from "@/app/navigation"
 import { getNavigationGroups } from "@/app/navigation"
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import { useSignOut } from "@/features/auth/useSignOut"
 import { NotificationMenu } from "@/features/notifications/NotificationMenu"
 import {

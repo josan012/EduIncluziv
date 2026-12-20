@@ -10,7 +10,8 @@ import { DateTime } from "luxon"
 import { http, HttpResponse } from "msw"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { App, queryClient } from "@/app/App"
+import { App } from "@/app/App"
+import { queryClient } from "@/app/queryClient"
 import { createTestRouter } from "@/app/router"
 import { server } from "@/test/server"
 

@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event"
 import { http, HttpResponse } from "msw"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { App, queryClient } from "@/app/App"
+import { App } from "@/app/App"
+import { queryClient } from "@/app/queryClient"
 import { createTestRouter } from "@/app/router"
 import { server } from "@/test/server"
 
@@ -263,7 +264,7 @@ describe("student registry workflows", () => {
   })
 
   it("shows the distinct no-assigned-students empty state", async () => {
-    asProfessional()
+    asProfessional("SUPPORT_TEACHER")
     server.use(
       http.get(`${api}/students`, () =>
         HttpResponse.json({

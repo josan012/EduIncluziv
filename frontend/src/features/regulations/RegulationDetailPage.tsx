@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import { regulationApi } from "@/features/regulations/regulationApi"
 import { RegulationPdfPreview } from "@/features/regulations/RegulationPdfPreview"
 import {

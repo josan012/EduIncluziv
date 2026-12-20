@@ -10,8 +10,8 @@ import {
   readEmailActionToken,
 } from "@/features/auth/actionLinkSafety"
 import { authApi } from "@/features/auth/authApi"
-import { useAuth } from "@/features/auth/AuthProvider"
 import { safeInternalPath } from "@/features/auth/safeRedirect"
+import { useAuth } from "@/features/auth/useAuth"
 import { AuthLayout } from "@/layouts/AuthLayout"
 import { ApiError } from "@/shared/api/normalizeApiError"
 import { FormField } from "@/shared/components/FormField"

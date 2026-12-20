@@ -16,7 +16,7 @@ import {
   useAssessment,
   useAssessments,
 } from "@/features/assessments/assessmentQueries"
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import { sessionKeys } from "@/features/sessions/sessionQueries"
 import {
   AuthorizedStudentPicker,

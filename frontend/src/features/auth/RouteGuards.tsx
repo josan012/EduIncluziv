@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Navigate, Outlet, useLocation } from "react-router"
 
 import type { EduRole, PermissionName } from "@/features/auth/authorization"
-import { useAuth } from "@/features/auth/AuthProvider"
+import { useAuth } from "@/features/auth/useAuth"
 import { usePermissions } from "@/features/auth/usePermissions"
 import { ErrorState, LoadingState } from "@/shared/components/States"
 

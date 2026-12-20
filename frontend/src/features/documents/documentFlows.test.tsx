@@ -4,7 +4,8 @@ import type { AxiosProgressEvent } from "axios"
 import { http, HttpResponse } from "msw"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { App, queryClient } from "@/app/App"
+import { App } from "@/app/App"
+import { queryClient } from "@/app/queryClient"
 import { createTestRouter } from "@/app/router"
 import type { DocumentMetadata } from "@/features/documents/documentApi"
 import {
@@ -126,11 +127,13 @@ describe("private document workflows", () => {
     await user.click(screen.getByRole("button", { name: "Încarcă" }))
 
     expect(
-      await screen.findByText(/în carantină și nu a fost scanat/i),
+      await screen.findByText(
+        "Încărcarea a fost confirmată. Fișierul este în carantină până când îl eliberezi manual.",
+      ),
     ).toBeVisible()
     expect(await screen.findByText("Nescanat")).toBeVisible()
     expect(
-      screen.getByText(/nu are un serviciu de scanare malware/i),
+      screen.getByText(/aplicația nu scanează fișierele antimalware/i),
     ).toBeVisible()
     expect(
       screen.queryByRole("button", { name: "Descarcă" }),

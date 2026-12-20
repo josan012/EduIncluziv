@@ -90,7 +90,7 @@ export function RegulationPdfPreview({
             {t("regulations.previewDescription")}
           </DialogDescription>
         </div>
-        <div className="flex min-h-0 items-center justify-center rounded-md bg-muted p-2">
+        <div className="bg-muted flex min-h-0 items-center justify-center rounded-md p-2">
           {isLoading && (
             <p className="text-muted-foreground text-sm" role="status">
               {t("regulations.loadingPreview")}
@@ -103,7 +103,7 @@ export function RegulationPdfPreview({
           )}
           {objectUrl && (
             <iframe
-              className="h-full min-h-0 w-full rounded-sm bg-background"
+              className="bg-background h-full min-h-0 w-full rounded-sm"
               src={objectUrl}
               title={t("regulations.viewerTitle", {
                 title: regulation.title ?? t("regulations.untitled"),
