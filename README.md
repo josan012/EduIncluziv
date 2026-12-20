@@ -6,7 +6,7 @@ Psychological and Educational Records Management Application for Schools.
 
 **Under development**
 
-This repository contains the Java Spring Boot backend through Phase 11, including identity/security, registry and professional records, appointments/plans, private documents and dossiers, reports/PDF, institutional content, notifications/audit, role-specific dashboards, and the generated API handoff. Phase 10 backend acceptance is partial: PostgreSQL/Testcontainers, load measurements, dependency scanning, and backup/restore operations remain unverified. See `docs/implementation-plan.md`, `docs/testing.md`, [`docs/openapi.json`](docs/openapi.json), and [`docs/frontend-integration.md`](docs/frontend-integration.md). Backend plan approval, file scanning/release, report policies, and operational requirements remain open. Frontend Phases 1–12 are implemented with documented limitations; educational-plan approval, document scanning/release, official/institutional reporting policy, and authenticated live workflow verification remain open. Phase 12 adds role-specific dashboards, supported account/MFA/session settings, and admin-only audit; live authenticated verification remains outstanding. Phase 11 adds role-visible blog, private regulations, and recipient notifications; regulation multipart documentation has a known OpenAPI omission. See [`docs/frontend/README.md`](docs/frontend/README.md) and [`docs/frontend/implementation-plan.md`](docs/frontend/implementation-plan.md).
+This repository contains the Java Spring Boot backend through Phase 11, including identity/security, registry and professional records, appointments/plans, private documents and dossiers, reports/PDF, institutional content, notifications/audit, role-specific dashboards, and the generated API handoff. The Phase A local baseline passed 171/171 backend tests, including 28 PostgreSQL/Testcontainers tests, and validated Flyway migrations V1–V12 with Docker available. Release acceptance remains partial: production dependency/security scanning, load measurements, and backup/restore operations remain unverified. See `docs/implementation-plan.md`, `docs/testing.md`, [`docs/openapi.json`](docs/openapi.json), and [`docs/frontend-integration.md`](docs/frontend-integration.md). Backend plan approval, file scanning/release, report policies, and operational requirements remain open. Frontend Phases 1–12 are implemented with documented limitations; Phase A local verification passed 193 Vitest tests and 12 mocked-API Playwright smoke tests. Educational-plan approval, document scanning/release, official/institutional reporting policy, and authenticated live workflow verification remain open. Phase 12 adds role-specific dashboards, supported account/MFA/session settings, and admin-only audit; live authenticated verification remains outstanding. Phase 11 adds role-visible blog, private regulations, and recipient notifications; regulation multipart documentation has a known OpenAPI omission. See [`docs/frontend/README.md`](docs/frontend/README.md) and [`docs/frontend/implementation-plan.md`](docs/frontend/implementation-plan.md).
 
 The functionality and architecture described below represent the intended project scope. Implementation status will be updated as development progresses.
 
@@ -252,7 +252,7 @@ The database provides centralized relational data storage.
 
 Private file storage is used for uploaded documents and generated reports.
 
-The backend is implemented as a Spring Boot modular monolith. Phases 1–10 include authentication, student registry, assessments, completed sessions, appointments, educational plans, private document/dossier support, reports, institutional content, notifications, audit, and dashboards. Phase 7 uploads remain quarantined until malware scanning and file policy are approved and integrated; recent PostgreSQL/Testcontainers acceptance still requires a working Docker daemon.
+The backend is implemented as a Spring Boot modular monolith. Phases 1–10 include authentication, student registry, assessments, completed sessions, appointments, educational plans, private document/dossier support, reports, institutional content, notifications, audit, and dashboards. Phase 7 uploads remain quarantined until malware scanning and file policy are approved and integrated. PostgreSQL/Testcontainers verification requires a working Docker daemon.
 
 ## 8. Technology stack
 
@@ -573,11 +573,10 @@ Detailed requirements will be maintained in `docs/non-functional-requirements.md
 The following tools are expected to be required:
 
 - Java 21.
-- Maven or Maven Wrapper.
-- Node.js LTS.
-- npm.
-- Docker.
-- Docker Compose.
+- The checked-in Maven Wrapper (`backend/mvnw`); a separate Maven installation is not required.
+- Node.js 22.13.0 or later in the Node.js 22 line.
+- npm with the checked-in `frontend/package-lock.json`.
+- A running Docker daemon for PostgreSQL/Testcontainers backend tests and Chromium installation. Docker Compose is also used for optional local PostgreSQL and frontend services.
 - Git.
 
 ### Clone the repository
@@ -610,7 +609,7 @@ APPLICATION_TIME_ZONE=Europe/Chisinau
 
 Never commit production credentials.
 
-The final environment variable list will be documented after implementation.
+The root and frontend `.env.example` files list the supported settings using safe placeholders or public browser configuration. Keep local SMTP and MFA values in the ignored `.env` file; CI does not use provider or production credentials.
 
 ### Start infrastructure
 
@@ -639,7 +638,7 @@ Expected backend address:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -647,7 +646,7 @@ Expected frontend address:
 
 `http://localhost:5173`
 
-The backend currently includes account registration, verification and recovery, session authentication, TOTP MFA, user administration, audit records, student/class management, assessments, completed professional sessions, appointments, educational plans, private document metadata/storage, a bounded student dossier API, report/PDF, blog, regulation, notification, and dashboard endpoints. Individual reports are assignment-scoped activity summaries with aggregate totals and no clinical narrative; institutional report generation remains disabled until disclosure policy is approved. Academic-year boundaries and official report templates remain unapproved; generated PDFs omit confidentiality/draft/non-official markings by explicit user request and are not thereby approved official forms. Uploaded documents remain quarantined because malware scanning policy and integration are not configured. Mail delivery requires SMTP configuration. MFA enrollment requires encryption secret and salt configuration. Frontend Phases 1–13 are implemented with limitations; Phase 13 is PARTIAL pending authenticated live workflows and manual accessibility checks. Phase 14 adds a non-root frontend container and optional local Compose profile, but the backend is not containerized in this repository and no integrated or HTTPS production deployment was verified. Regulation multipart OpenAPI documentation, blog content confidentiality, and email action handoff limitations remain recorded in the frontend plan. PostgreSQL/Testcontainers acceptance, production security scanning, performance, and backup/restore remain pending; see `docs/release-checklist.md`, `docs/deployment.md`, and `docs/frontend/implementation-plan.md`.
+The backend currently includes account registration, verification and recovery, session authentication, TOTP MFA, user administration, audit records, student/class management, assessments, completed professional sessions, appointments, educational plans, private document metadata/storage, a bounded student dossier API, report/PDF, blog, regulation, notification, and dashboard endpoints. Individual reports are assignment-scoped activity summaries with aggregate totals and no clinical narrative; institutional report generation remains disabled until disclosure policy is approved. Academic-year boundaries and official report templates remain unapproved; generated PDFs omit confidentiality/draft/non-official markings by explicit user request and are not thereby approved official forms. Uploaded documents remain quarantined because malware scanning policy and integration are not configured. Mail delivery requires SMTP configuration. MFA enrollment requires encryption secret and salt configuration. Frontend Phases 1–13 are implemented with limitations; Phase 13 is PARTIAL pending authenticated live workflows and manual accessibility checks. Phase 14 adds a non-root frontend container and optional local Compose profile, but the backend is not containerized in this repository and no integrated or HTTPS production deployment was verified. Regulation multipart OpenAPI documentation, blog content confidentiality, and email action handoff limitations remain recorded in the frontend plan. The Phase A PostgreSQL/Testcontainers and Flyway baseline passed locally; remote CI execution, production security scanning, performance, and backup/restore remain unverified. See `docs/release-checklist.md`, `docs/deployment.md`, and `docs/frontend/implementation-plan.md`.
 
 ## 17. Testing
 
@@ -656,12 +655,15 @@ The backend currently includes account registration, verification and recovery, 
 From the backend directory:
 
 ```bash
-./mvnw test
+./mvnw -B clean verify
 ```
 
-Run the complete verification lifecycle:
+This Maven verification lifecycle compiles the backend, runs unit and PostgreSQL-backed Testcontainers tests, and validates Flyway migrations. A working Docker daemon is required; PostgreSQL integration tests are mandatory and must not be skipped when Docker is unavailable. Each Testcontainers suite starts an isolated PostgreSQL container with fictional test data.
+
+Other useful backend commands are:
 
 ```bash
+./mvnw -B test
 ./mvnw verify
 ```
 
@@ -670,6 +672,44 @@ Create a production build:
 ```bash
 ./mvnw clean package
 ```
+
+### Frontend verification
+
+From the frontend directory, install exactly from the npm lockfile and run the combined quality gate plus checked-in OpenAPI drift check:
+
+```bash
+npm ci
+npm run test:verify
+npm run api:types:check
+```
+
+`test:verify` runs TypeScript, ESLint, Prettier, Vitest, and the production build. ESLint currently reports one documented TanStack Table/React Compiler warning and no errors.
+
+### Playwright browser smoke tests
+
+Install Chromium and its operating-system dependencies, then run the browser smoke suite:
+
+```bash
+./node_modules/.bin/playwright install --with-deps chromium
+npm run test:e2e -- --workers=2
+```
+
+The Playwright suite starts a local production preview and uses fictional mocked API responses. It verifies UI behavior and does not validate live Spring Boot API behavior or backend authorization.
+
+### Continuous integration
+
+GitHub Actions runs these jobs for pull requests to `main`, pushes to `main`, and manual dispatch:
+
+- **Backend verify** — Java 21, Maven Wrapper, Docker/Testcontainers, Flyway, and mandatory integration-report checks.
+- **Frontend verify** — Node.js 22, `npm ci`, `test:verify`, and API type drift verification.
+- **Mocked API UI Smoke Tests** — Chromium Playwright tests against the local production preview and mocked API responses.
+- **Secret Scan** — Gitleaks scans reachable Git history and checked-out files with findings redacted from command output.
+
+The workflow uses no production credentials, does not deploy, and does not publish container images. Future ArchUnit tests placed in the Maven test lifecycle will run through the existing backend `./mvnw -B clean verify` job; ArchUnit has not been added in this phase.
+
+Workflow configuration and local results are documented in the Phase B implementation record under `docs/ass/implementation/phase-b/`. A local pass or valid workflow file is not evidence of a remote GitHub Actions run. Remote execution requires a push, and required branch-protection checks must be configured separately by a repository administrator. These checks do not establish production readiness or live API authorization coverage.
+
+The API drift command reads `docs/openapi.json`; that specification must be included in any clean checkout that runs the frontend verification job.
 
 ### Testing strategy
 
@@ -697,11 +737,11 @@ Automated tests must verify actual business behavior and security constraints.
 | 1     | Project foundation and infrastructure             | Implemented; PostgreSQL migrations verified with Testcontainers                                                  |
 | 2     | Authentication and user management                | Implemented; migrations verified with Testcontainers                                                             |
 | 3     | Student management                                | Implemented; resource access and PostgreSQL queries verified                                                     |
-| 4     | Assessments and sessions                          | Implemented; PostgreSQL Testcontainers acceptance pending Docker availability                                    |
-| 5     | Appointments and scheduling                       | Implemented; PostgreSQL acceptance pending                                                                       |
-| 6     | Educational plans and objectives                  | Implemented; PostgreSQL acceptance pending; approval policy unresolved                                           |
-| 7     | Documents and student dossiers                    | Implemented with quarantine/download blocker; PostgreSQL acceptance pending                                      |
-| 8     | Reports and PDF generation                        | Implemented with academic-calendar/template and institutional-disclosure blockers; PostgreSQL acceptance pending |
+| 4     | Assessments and sessions                          | Implemented; PostgreSQL/Testcontainers baseline passed locally; remote CI pending                                 |
+| 5     | Appointments and scheduling                       | Implemented; PostgreSQL/Testcontainers baseline passed locally; remote CI pending                                 |
+| 6     | Educational plans and objectives                  | Implemented; PostgreSQL/Testcontainers baseline passed locally; approval policy unresolved                        |
+| 7     | Documents and student dossiers                    | Implemented with quarantine/download blocker; PostgreSQL/Testcontainers baseline passed locally                   |
+| 8     | Reports and PDF generation                        | Implemented with academic-calendar/template and institutional-disclosure blockers; baseline passed locally        |
 | 9     | Blog, regulations, notifications, commands, audit | Implemented; verification varies                                                                                 |
 | 10    | Dashboards and operational hardening              | Partial; performance/recovery evidence pending                                                                   |
 | 11    | Release contract and frontend handoff             | Implemented; overall readiness partial                                                                           |
