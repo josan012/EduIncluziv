@@ -705,7 +705,7 @@ GitHub Actions runs these jobs for pull requests to `main`, pushes to `main`, an
 - **Mocked API UI Smoke Tests** — Chromium Playwright tests against the local production preview and mocked API responses.
 - **Secret Scan** — Gitleaks scans reachable Git history and checked-out files with findings redacted from command output.
 
-The workflow uses no production credentials, does not deploy, and does not publish container images. Future ArchUnit tests placed in the Maven test lifecycle will run through the existing backend `./mvnw -B clean verify` job; ArchUnit has not been added in this phase.
+The workflow uses no production credentials, does not deploy, and does not publish container images. ArchUnit 1.5.1 tests run in the normal Maven test lifecycle, so `./mvnw -B clean verify` executes the production module-boundary scan and its rule-effectiveness fixtures. The mandatory Surefire report guard also requires both architecture suites to execute without skips. Existing architecture violations are tracked as exact temporary baseline entries; a passing ratchet prevents new violations but does not mean the application is already fully compliant with the target module boundaries.
 
 Workflow configuration and local results are documented in the Phase B implementation record under `docs/ass/implementation/phase-b/`. A local pass or valid workflow file is not evidence of a remote GitHub Actions run. Remote execution requires a push, and required branch-protection checks must be configured separately by a repository administrator. These checks do not establish production readiness or live API authorization coverage.
 

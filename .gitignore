@@ -85,6 +85,12 @@ temp/
 # Keep the API contract available to clean frontend CI checkouts.
 /docs/*
 !/docs/openapi.json
+!/docs/ass/
+/docs/ass/*
+!/docs/ass/implementation/
+/docs/ass/implementation/*
+!/docs/ass/implementation/phase-d/
+!/docs/ass/implementation/phase-d/*.md
 AGENTS.md
 .agents/
 backend/var/private-documents/
