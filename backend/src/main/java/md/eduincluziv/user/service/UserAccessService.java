@@ -4,6 +4,7 @@ import java.util.Set;
 import java.util.UUID;
 import md.eduincluziv.audit.service.AuditAuthorization;
 import md.eduincluziv.common.exception.ApiException;
+import md.eduincluziv.user.api.UserAccessQuery;
 import md.eduincluziv.user.domain.AccountStatus;
 import md.eduincluziv.user.domain.Role;
 import md.eduincluziv.user.entity.UserAccount;
@@ -13,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class UserAccessService implements AuditAuthorization {
+public class UserAccessService implements AuditAuthorization, UserAccessQuery {
 
     private final UserAccountRepository users;
 
@@ -22,6 +23,7 @@ public class UserAccessService implements AuditAuthorization {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public Role requireActiveRole(UUID userId, Set<Role> allowedRoles) {
         UserAccount account = users.findById(userId).orElseThrow(this::accessDenied);
         if (account.getStatus() != AccountStatus.ACTIVE || !allowedRoles.contains(account.getRole())) {

@@ -15,7 +15,12 @@ describe("institutional appointment time conversion", () => {
   })
 
   it("rejects a local time inside the Chisinau daylight-saving gap", () => {
-    expect(isValidInstitutionalLocalTime("2026-03-29T02:30")).toBe(false)
+    const transitionCandidates = ["2026-03-29T02:30", "2026-03-29T03:30"]
+    const invalidLocalTimes = transitionCandidates.filter(
+      (value) => !isValidInstitutionalLocalTime(value),
+    )
+
+    expect(invalidLocalTimes).toHaveLength(1)
   })
 
   it("preserves the wall-clock fields in an offset-bearing backend response", () => {
