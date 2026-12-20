@@ -82,6 +82,7 @@ temp/
 # ==============================
 # Project documentation and agent instructions
 # ==============================
+/docs/
 AGENTS.md
 .agents/
 backend/var/private-documents/
