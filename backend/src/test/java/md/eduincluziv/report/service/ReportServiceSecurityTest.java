@@ -18,9 +18,10 @@ import java.io.InputStream;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import md.eduincluziv.assessment.repository.AssessmentRepository;
+import md.eduincluziv.assessment.api.AssessmentReportStatisticsQuery;
 import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.infrastructure.DocumentStorage;
@@ -47,7 +48,7 @@ import md.eduincluziv.report.factory.SupportTeacherReportCreator;
 import md.eduincluziv.report.render.ReportRenderer;
 import md.eduincluziv.report.repository.ReportRepository;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.session.repository.ProfessionalSessionRepository;
+import md.eduincluziv.session.api.SessionReportStatisticsQuery;
 import md.eduincluziv.student.domain.StudentStatus;
 import md.eduincluziv.student.entity.Student;
 import md.eduincluziv.student.repository.StudentRepository;
@@ -256,12 +257,10 @@ class ReportServiceSecurityTest {
                 StudentStatus.NORMAL, null, UUID.randomUUID(), Instant.now());
         when(repos.studentRepository.findAllByArchivedAtIsNullOrderByLastNameAscFirstNameAsc())
                 .thenReturn(List.of(firstStudent, secondStudent));
-        when(repos.assessments.countForStudentsAndPeriod(anyList(), any(), any()))
-                .thenReturn(List.of(new md.eduincluziv.assessment.repository.ReportAssessmentCount(
-                        firstStudent.getId(), 2L)));
-        when(repos.sessions.countForStudentsAndPeriod(anyList(), any(), any()))
-                .thenReturn(List.of(new md.eduincluziv.session.repository.ReportSessionCount(
-                        secondStudent.getId(), 3L)));
+        when(repos.assessments.countForStudentsAndPeriod(any(), anyList(), any(), any()))
+                .thenReturn(Map.of(firstStudent.getId(), 2L));
+        when(repos.sessions.countForStudentsAndPeriod(any(), anyList(), any(), any()))
+                .thenReturn(Map.of(secondStudent.getId(), 3L));
         when(repos.reports.saveAndFlush(any(ReportRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var access = mock(StudentAccessPolicy.class);
         var renderer = mockRenderer();
@@ -379,7 +378,7 @@ class ReportServiceSecurityTest {
     }
     private Repos repositories() {
         return new Repos(mock(ReportRepository.class), mock(StudentRepository.class),
-                mock(AssessmentRepository.class), mock(ProfessionalSessionRepository.class));
+                mock(AssessmentReportStatisticsQuery.class), mock(SessionReportStatisticsQuery.class));
     }
     private AuthenticatedUser actor(Role role) {
         return new AuthenticatedUser(UUID.randomUUID(), "professional@example.org", "Professional", "hash", role);
@@ -388,5 +387,5 @@ class ReportServiceSecurityTest {
         return new CreateReportRequest(type, ReportPeriod.MONTHLY, LocalDate.of(2024, 2, 29), UUID.randomUUID());
     }
     private record Repos(ReportRepository reports, StudentRepository studentRepository,
-                         AssessmentRepository assessments, ProfessionalSessionRepository sessions) { }
+                         AssessmentReportStatisticsQuery assessments, SessionReportStatisticsQuery sessions) { }
 }

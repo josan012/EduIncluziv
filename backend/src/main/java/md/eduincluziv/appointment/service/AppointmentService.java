@@ -5,8 +5,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import md.eduincluziv.appointment.api.UpcomingAppointmentQuery;
+import md.eduincluziv.appointment.api.UpcomingAppointmentSummary;
 import md.eduincluziv.appointment.config.InstitutionalCalendar;
 import md.eduincluziv.appointment.domain.AppointmentDraft;
 import md.eduincluziv.appointment.domain.AppointmentOccurrence;
@@ -24,27 +29,27 @@ import md.eduincluziv.appointment.validator.AppointmentValidationChain;
 import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.common.security.ActorIdentity;
-import md.eduincluziv.student.entity.Student;
-import md.eduincluziv.student.repository.StudentRepository;
-import md.eduincluziv.student.service.StudentAccessPolicy;
+import md.eduincluziv.student.api.StudentAccessQuery;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class AppointmentService {
+public class AppointmentService implements UpcomingAppointmentQuery {
 
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_INTERVAL_DAYS = 90;
+    private static final int AUTHORIZATION_CANDIDATE_BATCH = 100;
 
     private final AppointmentRepository appointments;
     private final RecurrenceRuleRepository recurrenceRules;
-    private final StudentRepository students;
-    private final StudentAccessPolicy accessPolicy;
+    private final StudentAccessQuery students;
     private final AppointmentValidationChain validationChain;
     private final AppointmentMapper mapper;
     private final InstitutionalCalendar calendar;
@@ -52,13 +57,12 @@ public class AppointmentService {
     private final Clock clock;
 
     public AppointmentService(AppointmentRepository appointments, RecurrenceRuleRepository recurrenceRules,
-                              StudentRepository students, StudentAccessPolicy accessPolicy,
-                              AppointmentValidationChain validationChain, AppointmentMapper mapper,
-                              InstitutionalCalendar calendar, AuditRecorder audit, Clock clock) {
+                              StudentAccessQuery students, AppointmentValidationChain validationChain,
+                              AppointmentMapper mapper, InstitutionalCalendar calendar,
+                              AuditRecorder audit, Clock clock) {
         this.appointments = appointments;
         this.recurrenceRules = recurrenceRules;
         this.students = students;
-        this.accessPolicy = accessPolicy;
         this.validationChain = validationChain;
         this.mapper = mapper;
         this.calendar = calendar;
@@ -72,13 +76,13 @@ public class AppointmentService {
                 request.startsAt(), request.endsAt(), request.location(), request.observations(),
                 request.recurrence() == null ? null : request.recurrence().endDate(), null);
         var validated = validationChain.validate(actor, draft);
-        Student student = loadStudent(request.studentId());
+        UUID studentId = loadActiveStudentId(actor, request.studentId());
         Instant now = clock.instant();
         RecurrenceRule rule = request.recurrence() == null ? null : recurrenceRules.save(new RecurrenceRule(
                 request.startsAt().toLocalDate(), request.recurrence().endDate(), request.startsAt().toLocalTime(),
                 Math.toIntExact(validated.durationSeconds()), calendar.zoneId().getId(), now));
         List<Appointment> rows = validated.occurrences().stream()
-                .map(occurrence -> newAppointment(actor.id(), student, rule, occurrence, request, now))
+                .map(occurrence -> newAppointment(actor.id(), studentId, rule, occurrence, request, now))
                 .toList();
         try {
             List<Appointment> saved = appointments.saveAllAndFlush(rows);
@@ -95,25 +99,27 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public AppointmentResponse get(ActorIdentity actor, UUID appointmentId) {
-        accessPolicy.requireProfessional(actor);
-        return appointments.findAccessibleById(appointmentId, actor.id()).map(mapper::toResponse)
+        students.requireProfessional(actor);
+        Appointment appointment = appointments.findByIdAndResponsibleSpecialistId(appointmentId, actor.id())
                 .orElseThrow(this::notFound);
+        requireAssignedIfStudent(actor, appointment.getStudentId());
+        return mapper.toResponse(appointment);
     }
 
     @Transactional
-    public AppointmentResponse update(ActorIdentity actor, UUID appointmentId,
-                                      UpdateAppointmentRequest request) {
-        accessPolicy.requireProfessional(actor);
-        Appointment appointment = appointments.findAccessibleById(appointmentId, actor.id())
+    public AppointmentResponse update(ActorIdentity actor, UUID appointmentId, UpdateAppointmentRequest request) {
+        students.requireProfessional(actor);
+        Appointment current = appointments.findByIdAndResponsibleSpecialistId(appointmentId, actor.id())
                 .orElseThrow(this::notFound);
-        if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
+        requireAssignedForMutationIfStudent(actor, current.getStudentId());
+        if (current.getStatus() == AppointmentStatus.CANCELLED) {
             throw new ApiException(HttpStatus.CONFLICT, "APPOINTMENT_CANCELLED",
                     "A cancelled appointment cannot be changed.");
         }
         AppointmentDraft draft = new AppointmentDraft(request.studentId(), request.activityType(), request.title(),
                 request.startsAt(), request.endsAt(), request.location(), request.observations(), null, appointmentId);
         var validated = validationChain.validate(actor, draft);
-        Student student = loadStudent(request.studentId());
+        UUID studentId = loadActiveStudentId(actor, request.studentId());
         Appointment locked = appointments.findForUpdate(appointmentId, actor.id()).orElseThrow(this::notFound);
         requireExpectedVersion(request.version(), locked.getVersion());
         AppointmentOccurrence occurrence = validated.occurrences().getFirst();
@@ -122,7 +128,7 @@ public class AppointmentService {
             throw new ApiException(HttpStatus.CONFLICT, "APPOINTMENT_CONFLICT",
                     "The recurrence series already contains an appointment on that local date.");
         }
-        locked.updateDetails(student, locked.getRecurrenceRule() == null ? null : occurrence.localDate(),
+        locked.updateDetails(studentId, locked.getRecurrenceRule() == null ? null : occurrence.localDate(),
                 request.activityType(), request.title(), occurrence.startsAt(), occurrence.endsAt(),
                 calendar.zoneId().getId(), request.location(), request.observations(), clock.instant());
         try {
@@ -139,9 +145,10 @@ public class AppointmentService {
 
     @Transactional
     public void cancel(ActorIdentity actor, UUID appointmentId) {
-        accessPolicy.requireProfessional(actor);
-        Appointment appointment = appointments.findAccessibleById(appointmentId, actor.id())
+        students.requireProfessional(actor);
+        Appointment appointment = appointments.findByIdAndResponsibleSpecialistId(appointmentId, actor.id())
                 .orElseThrow(this::notFound);
+        requireAssignedForMutationIfStudent(actor, appointment.getStudentId());
         try {
             appointment.cancel(clock.instant());
             appointments.flush();
@@ -154,39 +161,39 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public Page<AppointmentResponse> interval(ActorIdentity actor, LocalDate fromDate, LocalDate toDate,
                                                boolean includeCancelled, int page, int size) {
-        accessPolicy.requireProfessional(actor);
+        students.requireProfessional(actor);
         validateQuery(fromDate, toDate, page, size);
         return query(actor, calendar.startOfDay(fromDate), calendar.startOfNextDay(toDate),
-                includeCancelled, page, size);
+                includeCancelled, page, size, false);
     }
 
     @Transactional(readOnly = true)
     public Page<AppointmentResponse> daily(ActorIdentity actor, LocalDate date,
                                             boolean includeCancelled, int page, int size) {
-        accessPolicy.requireProfessional(actor);
+        students.requireProfessional(actor);
         if (date == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DATE_RANGE", "A schedule date is required.");
         }
         validatePage(page, size);
-        return query(actor, calendar.startOfDay(date), calendar.startOfNextDay(date), includeCancelled, page, size);
+        return query(actor, calendar.startOfDay(date), calendar.startOfNextDay(date), includeCancelled, page, size, false);
     }
 
     @Transactional(readOnly = true)
     public Page<AppointmentResponse> weekly(ActorIdentity actor, LocalDate weekOf,
                                              boolean includeCancelled, int page, int size) {
-        accessPolicy.requireProfessional(actor);
+        students.requireProfessional(actor);
         if (weekOf == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DATE_RANGE", "A week reference date is required.");
         }
         validatePage(page, size);
         LocalDate monday = weekOf.with(java.time.DayOfWeek.MONDAY);
         return query(actor, calendar.startOfDay(monday), calendar.startOfDay(monday.plusWeeks(1)),
-                includeCancelled, page, size);
+                includeCancelled, page, size, false);
     }
 
     @Transactional(readOnly = true)
     public Page<AppointmentResponse> upcoming(ActorIdentity actor, int days, int page, int size) {
-        accessPolicy.requireProfessional(actor);
+        students.requireProfessional(actor);
         validatePage(page, size);
         if (days < 1 || days > MAX_INTERVAL_DAYS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DATE_RANGE",
@@ -194,31 +201,108 @@ public class AppointmentService {
         }
         Instant from = clock.instant();
         Instant to = calendar.startOfDay(from.atZone(calendar.zoneId()).toLocalDate().plusDays(days));
-        return appointments.findUpcoming(actor.id(), from, to, pageRequest(page, size)).map(mapper::toResponse);
+        return query(actor, from, to, false, page, size, true);
     }
 
-    private Appointment newAppointment(UUID specialistId, Student student, RecurrenceRule rule,
+    @Override
+    @Transactional(readOnly = true)
+    public List<UpcomingAppointmentSummary> findUpcomingFor(ActorIdentity actor, Instant fromInstant, int limit) {
+        students.requireProfessional(actor);
+        if (limit < 1 || limit > 100) {
+            throw new IllegalArgumentException("The upcoming appointment limit must be between 1 and 100.");
+        }
+        Sort sort = appointmentSort(false);
+        List<UpcomingAppointmentSummary> result = new ArrayList<>(limit);
+        int candidatePage = 0;
+        Page<Appointment> candidates;
+        do {
+            candidates = appointments.findUpcomingCandidatesFrom(actor.id(), fromInstant,
+                    PageRequest.of(candidatePage, AUTHORIZATION_CANDIDATE_BATCH, sort));
+            Set<UUID> assigned = assignedIdsFor(candidates.getContent(), actor);
+            for (Appointment candidate : candidates.getContent()) {
+                if (candidate.getStudentId() == null || assigned.contains(candidate.getStudentId())) {
+                    result.add(new UpcomingAppointmentSummary(candidate.getId(), candidate.getTitle(),
+                            candidate.getActivityType().name(), candidate.getStartsAt(), candidate.getEndsAt(),
+                            candidate.getTimeZoneId(), candidate.getLocation()));
+                    if (result.size() == limit) {
+                        return List.copyOf(result);
+                    }
+                }
+            }
+            candidatePage++;
+        } while (candidates.hasNext());
+        return List.copyOf(result);
+    }
+
+    private Appointment newAppointment(UUID specialistId, UUID studentId, RecurrenceRule rule,
                                        AppointmentOccurrence occurrence, CreateAppointmentRequest request, Instant now) {
-        return new Appointment(specialistId, student, rule, rule == null ? null : occurrence.localDate(),
+        return new Appointment(specialistId, studentId, rule, rule == null ? null : occurrence.localDate(),
                 request.activityType(), request.title(), occurrence.startsAt(), occurrence.endsAt(),
                 calendar.zoneId().getId(), request.location(), request.observations(), now);
     }
 
     private Page<AppointmentResponse> query(ActorIdentity actor, Instant from, Instant to,
-                                             boolean includeCancelled, int page, int size) {
-        return appointments.findAccessibleInInterval(actor.id(), from, to, includeCancelled,
-                pageRequest(page, size)).map(mapper::toResponse);
+                                             boolean includeCancelled, int page, int size, boolean upcomingOnly) {
+        Sort sort = appointmentSort(false);
+        Function<Pageable, Page<Appointment>> candidateQuery = upcomingOnly
+                ? pageable -> appointments.findUpcomingCandidates(actor.id(), from, to, pageable)
+                : pageable -> appointments.findIntervalCandidates(actor.id(), from, to, includeCancelled, pageable);
+        return findAuthorizedPage(actor, page, size, sort, candidateQuery).map(mapper::toResponse);
     }
 
-    private PageRequest pageRequest(int page, int size) {
-        return PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "startsAt").and(Sort.by(Sort.Direction.ASC, "id")));
+    private Page<Appointment> findAuthorizedPage(ActorIdentity actor, int page, int size, Sort sort,
+                                                  Function<Pageable, Page<Appointment>> candidateQuery) {
+        long selectedFrom = (long) page * size;
+        long selectedTo = selectedFrom + size;
+        long authorizedCount = 0;
+        List<Appointment> selected = new ArrayList<>(size);
+        int candidatePage = 0;
+        Page<Appointment> candidates;
+        do {
+            candidates = candidateQuery.apply(PageRequest.of(candidatePage, AUTHORIZATION_CANDIDATE_BATCH, sort));
+            Set<UUID> assigned = assignedIdsFor(candidates.getContent(), actor);
+            for (Appointment candidate : candidates.getContent()) {
+                if (candidate.getStudentId() == null || assigned.contains(candidate.getStudentId())) {
+                    if (authorizedCount >= selectedFrom && authorizedCount < selectedTo) {
+                        selected.add(candidate);
+                    }
+                    authorizedCount++;
+                }
+            }
+            candidatePage++;
+        } while (candidates.hasNext());
+        return new PageImpl<>(selected, PageRequest.of(page, size, sort), authorizedCount);
     }
 
-    private Student loadStudent(UUID studentId) {
+    private Set<UUID> assignedIdsFor(List<Appointment> appointments, ActorIdentity actor) {
+        List<UUID> studentIds = appointments.stream().map(Appointment::getStudentId)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        return studentIds.isEmpty() ? Set.of() : students.findAssignedStudentIds(actor, studentIds);
+    }
+
+    private Sort appointmentSort(boolean descending) {
+        return Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, "startsAt")
+                .and(Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, "id"));
+    }
+
+    private void requireAssignedIfStudent(ActorIdentity actor, UUID studentId) {
+        if (studentId != null) {
+            students.requireAssignedStudent(actor, studentId);
+        }
+    }
+
+    private void requireAssignedForMutationIfStudent(ActorIdentity actor, UUID studentId) {
+        if (studentId != null) {
+            students.requireAssignedStudentForMutation(actor, studentId);
+        }
+    }
+
+    private UUID loadActiveStudentId(ActorIdentity actor, UUID studentId) {
         if (studentId == null) {
             return null;
         }
-        return students.findByIdAndArchivedAtIsNull(studentId).orElseThrow(this::notFound);
+        return students.findActiveAssignedStudentForMutation(actor, studentId)
+                .map(md.eduincluziv.student.api.StudentAccessSummary::id).orElseThrow(this::notFound);
     }
 
     private void validateQuery(LocalDate fromDate, LocalDate toDate, int page, int size) {

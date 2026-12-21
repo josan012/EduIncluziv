@@ -7,13 +7,20 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import jakarta.persistence.EntityManager;
 import md.eduincluziv.student.domain.StudentStatus;
 import md.eduincluziv.student.entity.SchoolClass;
 import md.eduincluziv.student.entity.Student;
 import md.eduincluziv.student.entity.StudentSpecialistAssignment;
 import md.eduincluziv.student.service.StudentAccessPolicy;
+import md.eduincluziv.student.service.StudentService;
 import md.eduincluziv.assessment.service.AssessmentService;
 import md.eduincluziv.assessment.domain.AssessmentType;
 import md.eduincluziv.assessment.dto.CreateAssessmentRequest;
@@ -50,6 +57,11 @@ import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.context.annotation.Import;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -60,7 +72,7 @@ import md.eduincluziv.user.service.UserAccessService;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({StudentAccessPolicy.class, UserAccessService.class, AssessmentService.class, AssessmentValidator.class,
         AssessmentMapper.class, ProfessionalSessionService.class, ProfessionalSessionValidator.class,
-        ProfessionalSessionMapper.class, AuditService.class, TimeConfiguration.class})
+        ProfessionalSessionMapper.class, StudentService.class, AuditService.class, TimeConfiguration.class})
 @Testcontainers
 class StudentRepositoryIntegrationTest {
 
@@ -88,6 +100,8 @@ class StudentRepositoryIntegrationTest {
     @Autowired private ProfessionalSessionRepository professionalSessions;
     @Autowired private SessionParticipantRepository sessionParticipants;
     @Autowired private AssessmentRepository assessmentRepository;
+    @Autowired private PlatformTransactionManager transactionManager;
+    @Autowired private StudentService studentService;
 
     @Test
     void returnsOnlyAssignedStudentsAndEnforcesFiltersAndArchiveVisibility() {
@@ -434,6 +448,32 @@ class StudentRepositoryIntegrationTest {
     }
 
     @Test
+    void sessionHistoryAndReportScopesKeepActiveAssignmentsForArchivedParticipants() {
+        Instant now = Instant.parse("2026-03-01T10:00:00Z");
+        UserAccount specialist = UserAccount.pendingRegistration("archived-participant@example.org", "hash",
+                "Specialist", now);
+        specialist.verifyEmail(now);
+        specialist.changeRole(Role.SUPPORT_TEACHER, now);
+        users.saveAndFlush(specialist);
+        Student visibleStudent = assignedStudent(specialist, "SESSION-ARCHIVE-VISIBLE", now);
+        Student subsequentlyArchived = assignedStudent(specialist, "SESSION-ARCHIVE-SECOND", now);
+        AuthenticatedUser actor = actor(specialist);
+        var group = sessionService.create(actor, sessionRequest(SessionType.GROUP,
+                ActivityType.EDUCATIONAL_ACTIVITY, List.of(visibleStudent.getId(), subsequentlyArchived.getId())));
+
+        studentService.archive(actor, subsequentlyArchived.getId());
+
+        assertThat(sessionService.findOwned(actor, null, null, null, 0, 25).getTotalElements()).isEqualTo(1);
+        assertThat(sessionService.findStudentHistory(actor, visibleStudent.getId(), 0, 25).getTotalElements())
+                .isEqualTo(1);
+        assertThat(sessionService.countReportableByStudentAndPeriod(actor, visibleStudent.getId(),
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31))).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> sessionService.get(actor, group.id()))
+                .isInstanceOf(ApiException.class)
+                .extracting(exception -> ((ApiException) exception).getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void sessionParticipantUniquenessIsEnforcedByPostgres() {
         Instant now = Instant.parse("2026-03-01T10:00:00Z");
         UserAccount specialist = activeSpecialist("session-unique@example.org", now);
@@ -445,8 +485,133 @@ class StudentRepositoryIntegrationTest {
                 response.id(), specialist.getId()).orElseThrow();
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> sessionParticipants.saveAndFlush(
-                new md.eduincluziv.session.entity.SessionParticipant(session, student)))
+                new md.eduincluziv.session.entity.SessionParticipant(session, student.getId())))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void studentScopedForeignKeysAndColumnNullabilityRemainInPostgres() {
+        List<Map<String, Object>> columns = jdbc.queryForList("""
+                select table_name, data_type, is_nullable
+                from information_schema.columns
+                where table_schema = current_schema()
+                  and table_name in ('assessments', 'appointments', 'education_plans', 'session_participants')
+                  and column_name = 'student_id'
+                order by table_name
+                """);
+
+        assertThat(columns).extracting(row -> tuple(row.get("table_name"), row.get("data_type"), row.get("is_nullable")))
+                .containsExactly(
+                        tuple("appointments", "uuid", "YES"),
+                        tuple("assessments", "uuid", "NO"),
+                        tuple("education_plans", "uuid", "NO"),
+                        tuple("session_participants", "uuid", "NO"));
+
+        List<Map<String, Object>> foreignKeys = jdbc.queryForList("""
+                select table_constraints.table_name, constraint_column_usage.table_name as referenced_table,
+                       referential_constraints.delete_rule
+                from information_schema.table_constraints
+                join information_schema.key_column_usage using (constraint_catalog, constraint_schema, constraint_name)
+                join information_schema.constraint_column_usage using (constraint_catalog, constraint_schema, constraint_name)
+                join information_schema.referential_constraints using (constraint_catalog, constraint_schema, constraint_name)
+                where table_constraints.constraint_type = 'FOREIGN KEY'
+                  and table_constraints.table_schema = current_schema()
+                  and table_constraints.table_name in ('assessments', 'appointments', 'education_plans', 'session_participants')
+                  and key_column_usage.column_name = 'student_id'
+                  and constraint_column_usage.table_name = 'students'
+                order by table_constraints.table_name
+                """);
+
+        assertThat(foreignKeys).extracting(row -> tuple(row.get("table_name"), row.get("referenced_table"),
+                        row.get("delete_rule")))
+                .containsExactly(
+                        tuple("appointments", "students", "NO ACTION"),
+                        tuple("assessments", "students", "NO ACTION"),
+                        tuple("education_plans", "students", "NO ACTION"),
+                        tuple("session_participants", "students", "NO ACTION"));
+        assertThat(jdbc.queryForObject("""
+                select count(*) from information_schema.table_constraints
+                where table_schema = current_schema() and table_name = 'session_participants'
+                  and constraint_name = 'session_participants_unique_student' and constraint_type = 'UNIQUE'
+                """, Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void assignmentRevocationWaitsForAuthorizedReadToComplete() throws Exception {
+        Instant now = Instant.parse("2026-03-01T10:00:00Z");
+        UserAccount administrator = UserAccount.initialAdministrator("lock-admin@example.org", "hash", "Admin", now);
+        UserAccount specialist = activeSpecialist("lock-specialist@example.org", now);
+        users.saveAllAndFlush(List.of(administrator, specialist));
+        Student student = assignedStudent(specialist, "LOCK-STUDENT", now);
+        UUID assignmentId = assignments.findAll().stream()
+                .filter(value -> value.getStudent().getId().equals(student.getId()))
+                .map(StudentSpecialistAssignment::getId)
+                .findFirst().orElseThrow();
+
+        TransactionTemplate transactions = new TransactionTemplate(transactionManager);
+        transactions.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        CountDownLatch accessLockHeld = new CountDownLatch(1);
+        CountDownLatch releaseAccessLock = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> authorizedRead = executor.submit(() -> transactions.execute(status -> {
+                accessPolicy.requireAssignedStudent(actor(specialist), student.getId());
+                accessLockHeld.countDown();
+                try {
+                    if (!releaseAccessLock.await(5, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("Timed out waiting to release the protected access lock.");
+                    }
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("The protected access lock wait was interrupted.", exception);
+                }
+                return null;
+            }));
+            assertThat(accessLockHeld.await(5, TimeUnit.SECONDS)).isTrue();
+
+            AuthenticatedUser adminActor = actor(administrator);
+            Future<?> assignmentChange = executor.submit(() -> transactions.execute(status -> {
+                students.findForAssignmentChange(student.getId()).orElseThrow();
+                assignments.findActiveByIds(student.getId(), assignmentId).orElseThrow()
+                        .revoke(adminActor.id(), Instant.parse("2026-03-01T10:00:00Z"));
+                assignments.flush();
+                return null;
+            }));
+            awaitPostgresLockWait();
+            assertThat(assignmentChange).isNotDone();
+
+            releaseAccessLock.countDown();
+            authorizedRead.get(5, TimeUnit.SECONDS);
+            assignmentChange.get(5, TimeUnit.SECONDS);
+            assertThat(assignments.hasActiveAssignment(student.getId(), specialist.getId())).isFalse();
+        } finally {
+            releaseAccessLock.countDown();
+            executor.shutdownNow();
+            executor.awaitTermination(5, TimeUnit.SECONDS);
+            transactions.execute(status -> {
+                assignments.deleteById(assignmentId);
+                students.deleteById(student.getId());
+                users.deleteAllById(List.of(administrator.getId(), specialist.getId()));
+                return null;
+            });
+        }
+    }
+
+    private void awaitPostgresLockWait() {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadline) {
+            Integer lockWaiters = jdbc.queryForObject("""
+                    select count(*) from pg_stat_activity
+                    where datname = current_database() and pid <> pg_backend_pid()
+                      and state = 'active' and wait_event_type = 'Lock'
+                    """, Integer.class);
+            if (lockWaiters != null && lockWaiters > 0) {
+                return;
+            }
+            Thread.onSpinWait();
+        }
+        throw new AssertionError("The assignment transaction did not wait on the protected Student row lock.");
     }
 
     private Student assignedStudent(UserAccount specialist, String code, Instant now) {

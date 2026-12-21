@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -15,10 +16,12 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.UUID;
 import java.util.List;
+import java.util.Optional;
 import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.domain.StudentStatus;
 import md.eduincluziv.student.dto.CreateStudentRequest;
+import md.eduincluziv.student.dto.StudentAssignmentRequest;
 import md.eduincluziv.student.entity.Student;
 import md.eduincluziv.student.entity.StudentSpecialistAssignment;
 import md.eduincluziv.student.repository.SchoolClassRepository;
@@ -86,5 +89,39 @@ class StudentServiceTest {
                         && assignment.getAssignedByUserId().equals(userId)));
         verify(students).saveAndFlush(org.mockito.ArgumentMatchers.argThat(student ->
                 student.getRegistrationCode().equals("REG-002")));
+    }
+
+    @Test
+    void assignmentChangesLockTheStudentBeforeCheckingOrChangingAssignments() {
+        Instant now = Instant.parse("2026-01-01T00:00:00Z");
+        UUID administratorId = UUID.randomUUID();
+        UUID studentId = UUID.randomUUID();
+        UUID specialistId = UUID.randomUUID();
+        UUID assignmentId = UUID.randomUUID();
+        AuthenticatedUser administrator = new AuthenticatedUser(
+                administratorId, "admin@example.org", "Admin", "", Role.ADMIN);
+        Student student = mock(Student.class);
+        StudentSpecialistAssignment existingAssignment = mock(StudentSpecialistAssignment.class);
+        StudentRepository students = mock(StudentRepository.class);
+        StudentSpecialistAssignmentRepository assignments = mock(StudentSpecialistAssignmentRepository.class);
+        when(students.findForAssignmentChange(studentId)).thenReturn(Optional.of(student));
+        when(assignments.hasActiveAssignment(studentId, specialistId)).thenReturn(false);
+        when(assignments.saveAndFlush(any(StudentSpecialistAssignment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(assignments.findActiveByIds(studentId, assignmentId)).thenReturn(Optional.of(existingAssignment));
+        StudentService service = new StudentService(students, mock(SchoolClassRepository.class), assignments,
+                mock(StudentAccessPolicy.class), mock(UserAccessQuery.class), mock(AuditRecorder.class),
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        service.assignSpecialist(administrator, studentId, new StudentAssignmentRequest(specialistId));
+        service.revokeAssignment(administrator, studentId, assignmentId);
+
+        var ordered = inOrder(students, assignments);
+        ordered.verify(students).findForAssignmentChange(studentId);
+        ordered.verify(assignments).hasActiveAssignment(studentId, specialistId);
+        ordered.verify(assignments).saveAndFlush(any(StudentSpecialistAssignment.class));
+        ordered.verify(students).findForAssignmentChange(studentId);
+        ordered.verify(assignments).findActiveByIds(studentId, assignmentId);
+        verify(existingAssignment).revoke(administratorId, now);
     }
 }

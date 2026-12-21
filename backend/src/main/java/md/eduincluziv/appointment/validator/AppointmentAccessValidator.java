@@ -1,6 +1,6 @@
 package md.eduincluziv.appointment.validator;
 
-import md.eduincluziv.student.service.StudentAccessPolicy;
+import md.eduincluziv.student.api.StudentAccessQuery;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -8,9 +8,9 @@ import org.springframework.stereotype.Component;
 @Order(3)
 public class AppointmentAccessValidator implements AppointmentValidationHandler {
 
-    private final StudentAccessPolicy accessPolicy;
+    private final StudentAccessQuery accessPolicy;
 
-    public AppointmentAccessValidator(StudentAccessPolicy accessPolicy) {
+    public AppointmentAccessValidator(StudentAccessQuery accessPolicy) {
         this.accessPolicy = accessPolicy;
     }
 
@@ -18,7 +18,7 @@ public class AppointmentAccessValidator implements AppointmentValidationHandler 
     public void validate(AppointmentValidationContext context, Runnable next) {
         accessPolicy.requireProfessional(context.actor());
         if (context.draft().studentId() != null) {
-            accessPolicy.requireStudentAssignment(context.actor(), context.draft().studentId());
+            accessPolicy.requireAssignedStudentForMutation(context.actor(), context.draft().studentId());
         }
         next.run();
     }

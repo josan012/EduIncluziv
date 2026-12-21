@@ -2,9 +2,11 @@ package md.eduincluziv.educationplan.service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
@@ -35,11 +37,10 @@ import md.eduincluziv.educationplan.repository.ObjectiveRepository;
 import md.eduincluziv.educationplan.repository.ProgressEntryRepository;
 import md.eduincluziv.educationplan.validator.EducationPlanValidator;
 import md.eduincluziv.common.security.ActorIdentity;
-import md.eduincluziv.student.entity.Student;
-import md.eduincluziv.student.repository.StudentRepository;
-import md.eduincluziv.student.service.StudentAccessPolicy;
+import md.eduincluziv.student.api.StudentAccessQuery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -54,8 +55,7 @@ public class EducationPlanService {
     private final EducationPlanRepository plans;
     private final ObjectiveRepository objectives;
     private final ProgressEntryRepository progressEntries;
-    private final StudentRepository students;
-    private final StudentAccessPolicy accessPolicy;
+    private final StudentAccessQuery students;
     private final EducationPlanStateResolver stateResolver;
     private final EducationPlanValidator validator;
     private final EducationPlanMapper planMapper;
@@ -65,8 +65,8 @@ public class EducationPlanService {
     private final Clock clock;
 
     public EducationPlanService(EducationPlanRepository plans, ObjectiveRepository objectives,
-                                ProgressEntryRepository progressEntries, StudentRepository students,
-                                StudentAccessPolicy accessPolicy, EducationPlanStateResolver stateResolver,
+                                ProgressEntryRepository progressEntries, StudentAccessQuery students,
+                                EducationPlanStateResolver stateResolver,
                                 EducationPlanValidator validator, EducationPlanMapper planMapper,
                                 ObjectiveMapper objectiveMapper, ProgressEntryMapper progressMapper,
                                 AuditRecorder audit, Clock clock) {
@@ -74,7 +74,6 @@ public class EducationPlanService {
         this.objectives = objectives;
         this.progressEntries = progressEntries;
         this.students = students;
-        this.accessPolicy = accessPolicy;
         this.stateResolver = stateResolver;
         this.validator = validator;
         this.planMapper = planMapper;
@@ -86,11 +85,10 @@ public class EducationPlanService {
 
     @Transactional
     public EducationPlanResponse create(ActorIdentity actor, CreateEducationPlanRequest request) {
-        accessPolicy.requireStudentAssignment(actor, request.studentId());
+        students.findActiveAssignedStudentForMutation(actor, request.studentId()).orElseThrow(this::notFound);
         validator.validate(request.academicYear(), request.startDate(), request.endDate());
-        Student student = students.findByIdAndArchivedAtIsNull(request.studentId()).orElseThrow(this::notFound);
         var now = clock.instant();
-        EducationPlan plan = plans.saveAndFlush(new EducationPlan(student, actor.id(), request.planType(),
+        EducationPlan plan = plans.saveAndFlush(new EducationPlan(request.studentId(), actor.id(), request.planType(),
                 request.title(), request.description(), request.academicYear(), request.startDate(),
                 request.endDate(), now));
         audit.record(actor.id(), "EDUCATION_PLAN_CREATED", "EDUCATION_PLAN", plan.getId(), "SUCCEEDED");
@@ -99,25 +97,24 @@ public class EducationPlanService {
 
     @Transactional(readOnly = true)
     public EducationPlanResponse get(ActorIdentity actor, UUID planId) {
-        accessPolicy.requireProfessional(actor);
-        return plans.findAccessibleById(planId, actor.id()).map(planMapper::toResponse).orElseThrow(this::notFound);
+        students.requireProfessional(actor);
+        EducationPlan plan = plans.findById(planId).orElseThrow(this::notFound);
+        students.requireAssignedStudent(actor, plan.getStudentId());
+        return planMapper.toResponse(plan);
     }
 
     @Transactional(readOnly = true)
     public Page<EducationPlanResponse> list(ActorIdentity actor, UUID studentId, String academicYear,
                                            EducationPlanStatus status, int page, int size) {
-        accessPolicy.requireProfessional(actor);
+        students.requireProfessional(actor);
         validatePage(page, size);
         if (studentId != null) {
-            accessPolicy.requireStudentAssignment(actor, studentId);
+            students.requireAssignedStudent(actor, studentId);
         }
         if (academicYear != null) {
             validator.validateAcademicYear(academicYear);
         }
-        return plans.findAuthorizedPlans(actor.id(), studentId, academicYear, status,
-                        PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt")
-                                .and(Sort.by(Sort.Direction.ASC, "id"))))
-                .map(planMapper::toResponse);
+        return findAuthorizedPlans(actor, studentId, academicYear, status, page, size).map(planMapper::toResponse);
     }
 
     @Transactional
@@ -193,7 +190,7 @@ public class EducationPlanService {
     @Transactional
     public ObjectiveComponentResponse updateObjective(ActorIdentity actor, UUID objectiveId,
                                                       UpdateObjectiveRequest request) {
-        accessPolicy.requireProfessional(actor);
+        students.requireProfessional(actor);
         ObjectiveRecord reference = objectives.findById(objectiveId).orElseThrow(this::notFound);
         EducationPlan plan = loadOwnerPlanForUpdate(actor, reference.getEducationPlanId());
         if (!new EducationPlanLifecycle(plan.getStatus(), stateResolver).allowsDraftEdits()) {
@@ -211,7 +208,7 @@ public class EducationPlanService {
     @Transactional
     public ProgressEntryResponse addProgress(ActorIdentity actor, UUID objectiveId,
                                              CreateProgressEntryRequest request) {
-        accessPolicy.requireProfessional(actor);
+        students.requireProfessional(actor);
         ObjectiveRecord reference = objectives.findById(objectiveId).orElseThrow(this::notFound);
         EducationPlan plan = loadOwnerPlanForUpdate(actor, reference.getEducationPlanId());
         if (!new EducationPlanLifecycle(plan.getStatus(), stateResolver).allowsProgress()) {
@@ -232,7 +229,7 @@ public class EducationPlanService {
     @Transactional(readOnly = true)
     public Page<ProgressEntryResponse> progressHistory(ActorIdentity actor, UUID objectiveId,
                                                        int page, int size) {
-        accessPolicy.requireProfessional(actor);
+        students.requireProfessional(actor);
         validatePage(page, size);
         ObjectiveRecord objective = objectives.findById(objectiveId).orElseThrow(this::notFound);
         EducationPlan plan = loadReadablePlan(actor, objective.getEducationPlanId());
@@ -243,13 +240,47 @@ public class EducationPlanService {
     }
 
     private EducationPlan loadReadablePlan(ActorIdentity actor, UUID planId) {
-        accessPolicy.requireProfessional(actor);
-        return plans.findAccessibleById(planId, actor.id()).orElseThrow(this::notFound);
+        students.requireProfessional(actor);
+        EducationPlan plan = plans.findById(planId).orElseThrow(this::notFound);
+        students.requireAssignedStudent(actor, plan.getStudentId());
+        return plan;
     }
 
     private EducationPlan loadOwnerPlanForUpdate(ActorIdentity actor, UUID planId) {
-        accessPolicy.requireProfessional(actor);
-        return plans.findAccessibleForUpdate(planId, actor.id()).orElseThrow(this::notFound);
+        students.requireProfessional(actor);
+        UUID studentId = plans.findStudentIdByIdAndResponsibleSpecialistId(planId, actor.id())
+                .orElseThrow(this::notFound);
+        students.requireAssignedStudentForMutation(actor, studentId);
+        return plans.findForUpdateByIdAndResponsibleSpecialistId(planId, actor.id()).orElseThrow(this::notFound);
+    }
+
+    private Page<EducationPlan> findAuthorizedPlans(ActorIdentity actor, UUID studentId, String academicYear,
+                                                     EducationPlanStatus status, int page, int size) {
+        Sort sort = Sort.by(Sort.Direction.DESC, "updatedAt").and(Sort.by(Sort.Direction.ASC, "id"));
+        long selectedFrom = (long) page * size;
+        long selectedTo = selectedFrom + size;
+        long authorizedCount = 0;
+        List<EducationPlan> selected = new ArrayList<>(size);
+        int candidatePage = 0;
+        Page<EducationPlan> candidates;
+        do {
+            candidates = plans.findCandidates(studentId, academicYear, status,
+                    PageRequest.of(candidatePage, 100, sort));
+            List<UUID> candidateStudentIds = candidates.getContent().stream()
+                    .map(EducationPlan::getStudentId).distinct().toList();
+            Set<UUID> assigned = candidateStudentIds.isEmpty()
+                    ? Set.of() : students.findAssignedStudentIds(actor, candidateStudentIds);
+            for (EducationPlan candidate : candidates.getContent()) {
+                if (assigned.contains(candidate.getStudentId())) {
+                    if (authorizedCount >= selectedFrom && authorizedCount < selectedTo) {
+                        selected.add(candidate);
+                    }
+                    authorizedCount++;
+                }
+            }
+            candidatePage++;
+        } while (candidates.hasNext());
+        return new PageImpl<>(selected, PageRequest.of(page, size, sort), authorizedCount);
     }
 
     private void validateParentAndDepth(List<ObjectiveRecord> records, UUID parentId, UUID planId) {

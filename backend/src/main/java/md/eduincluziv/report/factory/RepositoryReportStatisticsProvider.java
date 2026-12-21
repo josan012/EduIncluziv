@@ -4,45 +4,44 @@ import java.util.UUID;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
-import md.eduincluziv.assessment.repository.AssessmentRepository;
+import md.eduincluziv.assessment.api.AssessmentReportStatisticsQuery;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.report.domain.ReportInterval;
 import md.eduincluziv.report.domain.ReportStatistics;
 import md.eduincluziv.report.domain.ReportType;
-import md.eduincluziv.session.repository.ProfessionalSessionRepository;
+import md.eduincluziv.session.api.SessionReportStatisticsQuery;
 
 public final class RepositoryReportStatisticsProvider implements ReportStatisticsProvider {
     private final ReportType type;
-    private final AssessmentRepository assessments;
-    private final ProfessionalSessionRepository sessions;
-    public RepositoryReportStatisticsProvider(ReportType type, AssessmentRepository assessments,
-                                               ProfessionalSessionRepository sessions) {
+    private final AssessmentReportStatisticsQuery assessments;
+    private final SessionReportStatisticsQuery sessions;
+    public RepositoryReportStatisticsProvider(ReportType type, AssessmentReportStatisticsQuery assessments,
+                                               SessionReportStatisticsQuery sessions) {
         this.type = type; this.assessments = assessments; this.sessions = sessions;
     }
-    public RepositoryReportStatisticsProvider(ReportType type) { this(type, null, null); }
     @Override public ReportType reportType() { return type; }
     @Override public ReportStatistics calculate(UUID specialistId, UUID studentId, ReportInterval interval) {
         if (assessments == null || sessions == null) throw new IllegalStateException("Statistics repositories are not configured.");
+        ActorIdentity actor = () -> specialistId;
         long assessmentCount = type == ReportType.PSYCHOLOGICAL || type == ReportType.PSYCHOPEDAGOGICAL
-                ? assessments.countReportableByStudentAndPeriod(studentId, specialistId, interval.startDate(), interval.endDate()) : 0;
+                ? assessments.countReportableByStudentAndPeriod(actor, studentId, interval.startDate(), interval.endDate()) : 0;
         long sessionCount = type == ReportType.PSYCHOLOGICAL || type == ReportType.PSYCHOPEDAGOGICAL
                 || type == ReportType.SUPPORT_TEACHER
-                ? sessions.countReportableByStudentAndPeriod(studentId, specialistId, interval.startDate(), interval.endDate()) : 0;
+                ? sessions.countReportableByStudentAndPeriod(actor, studentId, interval.startDate(), interval.endDate()) : 0;
         return new ReportStatistics(assessmentCount, sessionCount);
     }
 
-    @Override public Map<UUID, ReportStatistics> calculateForStudents(List<UUID> studentIds, ReportInterval interval) {
+    @Override public Map<UUID, ReportStatistics> calculateForStudents(ActorIdentity actor,
+                                                                       List<UUID> studentIds,
+                                                                       ReportInterval interval) {
         if (assessments == null || sessions == null) throw new IllegalStateException("Statistics repositories are not configured.");
-        Map<UUID, Long> assessmentCounts = new HashMap<>();
-        Map<UUID, Long> sessionCounts = new HashMap<>();
-        if (type == ReportType.PSYCHOLOGICAL || type == ReportType.PSYCHOPEDAGOGICAL) {
-            assessments.countForStudentsAndPeriod(studentIds, interval.startDate(), interval.endDate())
-                    .forEach(result -> assessmentCounts.put(result.studentId(), result.count()));
-        }
-        if (type == ReportType.PSYCHOLOGICAL || type == ReportType.PSYCHOPEDAGOGICAL
-                || type == ReportType.SUPPORT_TEACHER) {
-            sessions.countForStudentsAndPeriod(studentIds, interval.startDate(), interval.endDate())
-                    .forEach(result -> sessionCounts.put(result.studentId(), result.count()));
-        }
+        Map<UUID, Long> assessmentCounts = type == ReportType.PSYCHOLOGICAL || type == ReportType.PSYCHOPEDAGOGICAL
+                ? assessments.countForStudentsAndPeriod(actor, studentIds, interval.startDate(), interval.endDate())
+                : Map.of();
+        Map<UUID, Long> sessionCounts = type == ReportType.PSYCHOLOGICAL || type == ReportType.PSYCHOPEDAGOGICAL
+                || type == ReportType.SUPPORT_TEACHER
+                ? sessions.countForStudentsAndPeriod(actor, studentIds, interval.startDate(), interval.endDate())
+                : Map.of();
         Map<UUID, ReportStatistics> results = new HashMap<>();
         for (UUID studentId : studentIds) {
             results.put(studentId, new ReportStatistics(assessmentCounts.getOrDefault(studentId, 0L),

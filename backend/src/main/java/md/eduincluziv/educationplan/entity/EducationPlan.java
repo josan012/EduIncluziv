@@ -4,10 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
@@ -15,7 +12,6 @@ import java.time.LocalDate;
 import java.util.UUID;
 import md.eduincluziv.educationplan.domain.EducationPlanStatus;
 import md.eduincluziv.educationplan.domain.EducationPlanType;
-import md.eduincluziv.student.entity.Student;
 
 @Entity
 @Table(name = "education_plans")
@@ -24,9 +20,8 @@ public class EducationPlan {
     @Id
     private UUID id;
 
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "student_id", nullable = false)
-    private Student student;
+    @Column(name = "student_id", nullable = false)
+    private UUID studentId;
 
     @Column(name = "responsible_specialist_id", nullable = false)
     private UUID responsibleSpecialistId;
@@ -66,11 +61,11 @@ public class EducationPlan {
 
     protected EducationPlan() { }
 
-    public EducationPlan(Student student, UUID responsibleSpecialistId, EducationPlanType planType,
+    public EducationPlan(UUID studentId, UUID responsibleSpecialistId, EducationPlanType planType,
                          String title, String description, String academicYear,
                          LocalDate startDate, LocalDate endDate, Instant now) {
         this.id = UUID.randomUUID();
-        this.student = student;
+        this.studentId = studentId;
         this.responsibleSpecialistId = responsibleSpecialistId;
         this.planType = planType;
         this.status = EducationPlanStatus.DRAFT;
@@ -95,7 +90,7 @@ public class EducationPlan {
     }
 
     public UUID getId() { return id; }
-    public Student getStudent() { return student; }
+    public UUID getStudentId() { return studentId; }
     public UUID getResponsibleSpecialistId() { return responsibleSpecialistId; }
     public EducationPlanType getPlanType() { return planType; }
     public String getTitle() { return title; }

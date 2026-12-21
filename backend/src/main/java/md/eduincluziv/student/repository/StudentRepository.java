@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 
 public interface StudentRepository extends JpaRepository<Student, UUID> {
@@ -78,6 +80,14 @@ public interface StudentRepository extends JpaRepository<Student, UUID> {
             Pageable pageable);
 
     Optional<Student> findByIdAndArchivedAtIsNull(UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select student from Student student where student.id in :studentIds order by student.id")
+    List<Student> findForAccess(@Param("studentIds") List<UUID> studentIds);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select student from Student student where student.id = :studentId")
+    Optional<Student> findForAssignmentChange(@Param("studentId") UUID studentId);
 
     List<Student> findAllByArchivedAtIsNullOrderByLastNameAscFirstNameAsc();
 

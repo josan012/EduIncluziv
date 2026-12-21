@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 import md.eduincluziv.assessment.domain.AssessmentType;
-import md.eduincluziv.student.entity.Student;
 
 @Entity
 @Table(name = "assessments")
@@ -23,9 +22,8 @@ public class Assessment {
     @Id
     private UUID id;
 
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "student_id", nullable = false)
-    private Student student;
+    @Column(name = "student_id", nullable = false)
+    private UUID studentId;
 
     @Column(name = "responsible_specialist_id", nullable = false)
     private UUID responsibleSpecialistId;
@@ -72,12 +70,12 @@ public class Assessment {
     protected Assessment() {
     }
 
-    public Assessment(Student student, UUID responsibleSpecialistId, AssessmentType assessmentType,
+    public Assessment(UUID studentId, UUID responsibleSpecialistId, AssessmentType assessmentType,
                       LocalDate assessmentDate, String results, String professionalObservations,
                       String recommendations, Assessment previousAssessment, LocalDate nextAssessmentDate,
                       Instant now) {
         this.id = UUID.randomUUID();
-        this.student = student;
+        this.studentId = studentId;
         this.responsibleSpecialistId = responsibleSpecialistId;
         this.updateContent(assessmentType, assessmentDate, results, professionalObservations,
                 recommendations, previousAssessment, nextAssessmentDate, now);
@@ -110,7 +108,7 @@ public class Assessment {
     }
 
     public UUID getId() { return id; }
-    public Student getStudent() { return student; }
+    public UUID getStudentId() { return studentId; }
     public UUID getResponsibleSpecialistId() { return responsibleSpecialistId; }
     public AssessmentType getAssessmentType() { return assessmentType; }
     public LocalDate getAssessmentDate() { return assessmentDate; }

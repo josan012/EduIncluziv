@@ -4,8 +4,7 @@ import java.util.List;
 import md.eduincluziv.session.dto.ProfessionalSessionResponse;
 import md.eduincluziv.session.dto.SessionParticipantResponse;
 import md.eduincluziv.session.entity.ProfessionalSession;
-import md.eduincluziv.session.repository.SessionParticipantReference;
-import md.eduincluziv.student.entity.Student;
+import md.eduincluziv.student.api.StudentAccessSummary;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -22,13 +21,8 @@ public class ProfessionalSessionMapper {
                 session.getArchivedAt(), session.getCreatedAt(), session.getUpdatedAt(), session.getVersion());
     }
 
-    public SessionParticipantResponse toParticipantResponse(Student student) {
-        return new SessionParticipantResponse(student.getId(), student.getFirstName(), student.getLastName(),
-                student.getRegistrationCode());
-    }
-
-    public SessionParticipantResponse toParticipantResponse(SessionParticipantReference participant) {
-        return new SessionParticipantResponse(participant.studentId(), participant.firstName(),
-                participant.lastName(), participant.registrationCode());
+    public SessionParticipantResponse toParticipantResponse(StudentAccessSummary student) {
+        return new SessionParticipantResponse(student.id(), student.firstName(), student.lastName(),
+                student.registrationCode());
     }
 }

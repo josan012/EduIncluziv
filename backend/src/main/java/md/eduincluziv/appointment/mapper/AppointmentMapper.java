@@ -12,7 +12,7 @@ public class AppointmentMapper {
     public AppointmentResponse toResponse(Appointment appointment) {
         ZoneId zone = ZoneId.of(appointment.getTimeZoneId());
         return new AppointmentResponse(appointment.getId(), appointment.getResponsibleSpecialistId(),
-                appointment.getStudent() == null ? null : appointment.getStudent().getId(),
+                appointment.getStudentId(),
                 appointment.getRecurrenceRule() == null ? null : appointment.getRecurrenceRule().getId(),
                 appointment.getActivityType(), appointment.getTitle(),
                 OffsetDateTime.ofInstant(appointment.getStartsAt(), zone),

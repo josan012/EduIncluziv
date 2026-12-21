@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 public class AssessmentMapper {
 
     public AssessmentResponse toResponse(Assessment assessment) {
-        return new AssessmentResponse(assessment.getId(), assessment.getStudent().getId(),
+        return new AssessmentResponse(assessment.getId(), assessment.getStudentId(),
                 assessment.getResponsibleSpecialistId(), assessment.getAssessmentType(), assessment.getAssessmentDate(),
                 assessment.getResults(), assessment.getProfessionalObservations(), assessment.getRecommendations(),
                 assessment.getPreviousAssessment() == null ? null : assessment.getPreviousAssessment().getId(),

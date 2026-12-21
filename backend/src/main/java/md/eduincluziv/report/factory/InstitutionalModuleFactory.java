@@ -2,13 +2,13 @@ package md.eduincluziv.report.factory;
 
 import md.eduincluziv.report.domain.ReportType;
 import md.eduincluziv.user.api.Role;
-import md.eduincluziv.assessment.repository.AssessmentRepository;
-import md.eduincluziv.session.repository.ProfessionalSessionRepository;
+import md.eduincluziv.assessment.api.AssessmentReportStatisticsQuery;
+import md.eduincluziv.session.api.SessionReportStatisticsQuery;
 import org.springframework.stereotype.Component;
 
 @Component
 public final class InstitutionalModuleFactory extends AbstractSpecialistModuleFactory {
-    public InstitutionalModuleFactory(AssessmentRepository assessments, ProfessionalSessionRepository sessions) {
+    public InstitutionalModuleFactory(AssessmentReportStatisticsQuery assessments, SessionReportStatisticsQuery sessions) {
         super(ReportType.INSTITUTIONAL, Role.ADMIN, "Institutional activity summary", assessments, sessions);
     }
 }

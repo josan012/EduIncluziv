@@ -16,49 +16,35 @@ import jakarta.persistence.LockModeType;
 
 public interface AssessmentRepository extends JpaRepository<Assessment, UUID> {
 
-    @Query("select count(a) from Assessment a where a.student.id = :studentId and a.archivedAt is null "
-            + "and a.assessmentDate between :fromDate and :toDate and exists (select assignment.id "
-            + "from StudentSpecialistAssignment assignment where assignment.student = a.student "
-            + "and assignment.specialistUserId = :specialistId and assignment.revokedAt is null)")
-    long countReportableByStudentAndPeriod(@Param("studentId") UUID studentId, @Param("specialistId") UUID specialistId,
-            @Param("fromDate") LocalDate fromDate, @Param("toDate") LocalDate toDate);
+    @Query("select count(a) from Assessment a where a.studentId = :studentId and a.archivedAt is null "
+            + "and a.assessmentDate between :fromDate and :toDate")
+    long countByStudentAndPeriod(@Param("studentId") UUID studentId,
+                                 @Param("fromDate") LocalDate fromDate,
+                                 @Param("toDate") LocalDate toDate);
 
-    @Query("select new md.eduincluziv.assessment.repository.ReportAssessmentCount(a.student.id, count(a)) "
-            + "from Assessment a where a.student.id in :studentIds and a.archivedAt is null "
-            + "and a.assessmentDate between :fromDate and :toDate group by a.student.id")
+    @Query("select new md.eduincluziv.assessment.repository.ReportAssessmentCount(a.studentId, count(a)) "
+            + "from Assessment a where a.studentId in :studentIds and a.archivedAt is null "
+            + "and a.assessmentDate between :fromDate and :toDate group by a.studentId")
     List<ReportAssessmentCount> countForStudentsAndPeriod(@Param("studentIds") List<UUID> studentIds,
             @Param("fromDate") LocalDate fromDate, @Param("toDate") LocalDate toDate);
 
     @Query(value = """
             select assessment from Assessment assessment
-            where assessment.student.id = coalesce(:studentId, assessment.student.id)
+            where assessment.studentId = coalesce(:studentId, assessment.studentId)
               and assessment.assessmentType = coalesce(:assessmentType, assessment.assessmentType)
               and assessment.assessmentDate >= coalesce(:fromDate, assessment.assessmentDate)
               and assessment.assessmentDate <= coalesce(:toDate, assessment.assessmentDate)
               and (:includeArchived = true or assessment.archivedAt is null)
-              and exists (
-                  select assignment.id from StudentSpecialistAssignment assignment
-                  where assignment.student = assessment.student
-                    and assignment.specialistUserId = :specialistId
-                    and assignment.revokedAt is null
-              )
             """,
             countQuery = """
             select count(assessment) from Assessment assessment
-            where assessment.student.id = coalesce(:studentId, assessment.student.id)
+            where assessment.studentId = coalesce(:studentId, assessment.studentId)
               and assessment.assessmentType = coalesce(:assessmentType, assessment.assessmentType)
               and assessment.assessmentDate >= coalesce(:fromDate, assessment.assessmentDate)
               and assessment.assessmentDate <= coalesce(:toDate, assessment.assessmentDate)
               and (:includeArchived = true or assessment.archivedAt is null)
-              and exists (
-                  select assignment.id from StudentSpecialistAssignment assignment
-                  where assignment.student = assessment.student
-                    and assignment.specialistUserId = :specialistId
-                    and assignment.revokedAt is null
-              )
             """)
-    Page<Assessment> findAuthorizedHistory(
-            @Param("specialistId") UUID specialistId,
+    Page<Assessment> findHistoryCandidates(
             @Param("studentId") UUID studentId,
             @Param("assessmentType") AssessmentType assessmentType,
             @Param("fromDate") LocalDate fromDate,

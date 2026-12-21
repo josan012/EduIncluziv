@@ -15,7 +15,6 @@ import java.time.LocalDate;
 import java.util.UUID;
 import md.eduincluziv.appointment.domain.AppointmentActivityType;
 import md.eduincluziv.appointment.domain.AppointmentStatus;
-import md.eduincluziv.student.entity.Student;
 
 @Entity
 @Table(name = "appointments")
@@ -27,9 +26,8 @@ public class Appointment {
     @Column(name = "responsible_specialist_id", nullable = false)
     private UUID responsibleSpecialistId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "student_id")
-    private Student student;
+    @Column(name = "student_id")
+    private UUID studentId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "recurrence_rule_id")
@@ -77,28 +75,28 @@ public class Appointment {
     protected Appointment() {
     }
 
-    public Appointment(UUID responsibleSpecialistId, Student student, RecurrenceRule recurrenceRule,
+    public Appointment(UUID responsibleSpecialistId, UUID studentId, RecurrenceRule recurrenceRule,
                        LocalDate occurrenceLocalDate, AppointmentActivityType activityType,
                        String title, Instant startsAt, Instant endsAt, String timeZoneId,
                        String location, String observations, Instant now) {
         this.id = UUID.randomUUID();
         this.responsibleSpecialistId = responsibleSpecialistId;
-        this.student = student;
+        this.studentId = studentId;
         this.recurrenceRule = recurrenceRule;
         this.occurrenceLocalDate = occurrenceLocalDate;
         this.status = AppointmentStatus.SCHEDULED;
         this.createdAt = now;
-        this.updateDetails(student, occurrenceLocalDate, activityType, title, startsAt, endsAt,
+        this.updateDetails(studentId, occurrenceLocalDate, activityType, title, startsAt, endsAt,
                 timeZoneId, location, observations, now);
     }
 
-    public void updateDetails(Student student, LocalDate occurrenceLocalDate, AppointmentActivityType activityType,
+    public void updateDetails(UUID studentId, LocalDate occurrenceLocalDate, AppointmentActivityType activityType,
                               String title, Instant startsAt, Instant endsAt, String timeZoneId,
                               String location, String observations, Instant now) {
         if (status == AppointmentStatus.CANCELLED) {
             throw new IllegalStateException("A cancelled appointment cannot be modified.");
         }
-        this.student = student;
+        this.studentId = studentId;
         this.occurrenceLocalDate = occurrenceLocalDate;
         this.activityType = activityType;
         this.title = title.trim();
@@ -124,7 +122,7 @@ public class Appointment {
 
     public UUID getId() { return id; }
     public UUID getResponsibleSpecialistId() { return responsibleSpecialistId; }
-    public Student getStudent() { return student; }
+    public UUID getStudentId() { return studentId; }
     public RecurrenceRule getRecurrenceRule() { return recurrenceRule; }
     public LocalDate getOccurrenceLocalDate() { return occurrenceLocalDate; }
     public AppointmentActivityType getActivityType() { return activityType; }

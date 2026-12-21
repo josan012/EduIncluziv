@@ -190,6 +190,7 @@ final class PublicApiBoundaryScanner {
                 && (type == String.class || type == Path.class || type == File.class)) {
             return "Public API exposes a storage path or opaque private-storage key";
         }
+        if (ArchitecturePackages.APPROVED_SHARED_CONTRACT_TYPES.contains(name)) return null;
 
         String module = ArchitecturePackages.moduleOf(type.getPackageName());
         if (module != null && !ArchitecturePackages.isPublicContract(type.getPackageName(), module)) {

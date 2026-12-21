@@ -2,18 +2,18 @@ package md.eduincluziv.report.factory;
 
 import md.eduincluziv.report.domain.ReportType;
 import md.eduincluziv.common.security.ActorIdentity;
-import md.eduincluziv.assessment.repository.AssessmentRepository;
-import md.eduincluziv.session.repository.ProfessionalSessionRepository;
+import md.eduincluziv.assessment.api.AssessmentReportStatisticsQuery;
+import md.eduincluziv.session.api.SessionReportStatisticsQuery;
 import md.eduincluziv.user.api.Role;
 
 abstract class AbstractSpecialistModuleFactory implements SpecialistModuleFactory {
     private final ReportType reportType;
     private final Role requiredRole;
     private final String title;
-    private final AssessmentRepository assessments;
-    private final ProfessionalSessionRepository sessions;
+    private final AssessmentReportStatisticsQuery assessments;
+    private final SessionReportStatisticsQuery sessions;
     AbstractSpecialistModuleFactory(ReportType reportType, Role requiredRole, String title,
-                                    AssessmentRepository assessments, ProfessionalSessionRepository sessions) {
+                                    AssessmentReportStatisticsQuery assessments, SessionReportStatisticsQuery sessions) {
         this.reportType = reportType; this.requiredRole = requiredRole; this.title = title;
         this.assessments = assessments; this.sessions = sessions;
     }

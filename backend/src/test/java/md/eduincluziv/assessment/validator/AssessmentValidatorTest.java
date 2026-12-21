@@ -20,7 +20,7 @@ class AssessmentValidatorTest {
     void stapReassessmentRequiresChronologicallyEarlierStapAssessment() {
         Student student = new Student("STU-1", "Fictional", "Student", LocalDate.of(2014, 1, 1),
                 StudentStatus.CES, null, UUID.randomUUID(), Instant.parse("2026-01-01T00:00:00Z"));
-        Assessment prior = new Assessment(student, UUID.randomUUID(), AssessmentType.STAP,
+        Assessment prior = new Assessment(student.getId(), UUID.randomUUID(), AssessmentType.STAP,
                 LocalDate.of(2026, 1, 1), "Result", "", "", null, null,
                 Instant.parse("2026-01-02T00:00:00Z"));
 

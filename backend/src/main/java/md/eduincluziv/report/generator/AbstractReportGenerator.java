@@ -46,7 +46,7 @@ public abstract class AbstractReportGenerator {
         modules.policy().authorize(actor, currentRole, type);
         List<UUID> studentIds = students.stream().map(ReportStudentIdentity::id).toList();
         Map<UUID, ReportStatistics> statisticsByStudent =
-                modules.statistics().calculateForStudents(studentIds, interval);
+                modules.statistics().calculateForStudents(actor, studentIds, interval);
         List<ReportStatistics> values = students.stream().map(student -> {
             ReportStatistics result = statisticsByStudent.get(student.id());
             if (result == null) throw new IllegalStateException("Aggregate statistics are incomplete.");

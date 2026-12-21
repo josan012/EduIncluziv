@@ -167,7 +167,8 @@ public class StudentService {
     public StudentAssignmentResponse assignSpecialist(ActorIdentity actor, UUID studentId,
                                                        StudentAssignmentRequest request) {
         accessPolicy.requireAdministrator(actor);
-        Student student = students.findByIdAndArchivedAtIsNull(studentId).orElseThrow(this::studentNotFound);
+        Student student = students.findForAssignmentChange(studentId)
+                .filter(value -> value.getArchivedAt() == null).orElseThrow(this::studentNotFound);
         users.requireActiveRole(request.specialistUserId(), PROFESSIONAL_ROLES);
         if (assignments.hasActiveAssignment(studentId, request.specialistUserId())) {
             throw new ApiException(HttpStatus.CONFLICT, "STUDENT_ASSIGNMENT_EXISTS",
@@ -188,6 +189,7 @@ public class StudentService {
     @Transactional
     public void revokeAssignment(ActorIdentity actor, UUID studentId, UUID assignmentId) {
         accessPolicy.requireAdministrator(actor);
+        students.findForAssignmentChange(studentId).orElseThrow(this::studentNotFound);
         StudentSpecialistAssignment assignment = assignments.findActiveByIds(studentId, assignmentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ASSIGNMENT_NOT_FOUND",
                         "The requested assignment was not found."));

@@ -31,6 +31,8 @@ import md.eduincluziv.regulation.service.RegulationCycleFixture;
 import md.eduincluziv.report.service.IllegalCrossOwnerEntityFixture;
 import md.eduincluziv.report.service.IllegalDirectPdfBoxFixture;
 import md.eduincluziv.student.api.IllegalStudentPersistenceApiFixture;
+import md.eduincluziv.student.api.StudentAccessQuery;
+import md.eduincluziv.student.api.StudentAccessSummary;
 import md.eduincluziv.student.api.ValidStudentQueryFixture;
 import md.eduincluziv.student.controller.StudentController;
 import md.eduincluziv.student.controller.IllegalControllerRepositoryFixture;
@@ -42,6 +44,7 @@ import md.eduincluziv.student.service.StudentSupportCycleFixture;
 import md.eduincluziv.student.service.IllegalSharedCommonDependencyFixture;
 import md.eduincluziv.student.service.IllegalAnnotatedServicePrincipalFixture;
 import md.eduincluziv.user.api.UserAccessQuery;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.api.AccountStatus;
 import md.eduincluziv.user.entity.UserAccount;
@@ -298,6 +301,13 @@ class ArchitectureRuleEffectivenessTest {
     @Test
     void publicApiChecksAcceptNestedImmutableOwnerDtos() {
         JavaClasses classes = new ClassFileImporter().importClasses(ValidStudentQueryFixture.class);
+        assertThat(PublicApiBoundaryScanner.scan(classes)).isEmpty();
+    }
+
+    @Test
+    void publicApiChecksAcceptStudentAccessContractsWithoutPersistenceTypes() {
+        JavaClasses classes = new ClassFileImporter().importClasses(
+                StudentAccessQuery.class, StudentAccessSummary.class, ActorIdentity.class, Role.class);
         assertThat(PublicApiBoundaryScanner.scan(classes)).isEmpty();
     }
 

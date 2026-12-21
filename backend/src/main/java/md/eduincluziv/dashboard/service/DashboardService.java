@@ -7,8 +7,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import md.eduincluziv.common.audit.AuditRecorder;
-import md.eduincluziv.appointment.entity.Appointment;
-import md.eduincluziv.appointment.repository.AppointmentRepository;
+import md.eduincluziv.appointment.api.UpcomingAppointmentQuery;
 import md.eduincluziv.dashboard.dto.AdministratorDashboardResponse;
 import md.eduincluziv.dashboard.dto.DashboardResponse;
 import md.eduincluziv.dashboard.dto.ProfessionalDashboardResponse;
@@ -37,13 +36,13 @@ public class DashboardService {
     private final UserAccessQuery access;
     private final ReportModuleFactoryRegistry roleComponents;
     private final StudentRepository students;
-    private final AppointmentRepository appointments;
+    private final UpcomingAppointmentQuery appointments;
     private final UserAccountRepository users;
     private final AuditRecorder audit;
     private final Clock clock;
 
     public DashboardService(UserAccessQuery access, ReportModuleFactoryRegistry roleComponents,
-                            StudentRepository students, AppointmentRepository appointments,
+                            StudentRepository students, UpcomingAppointmentQuery appointments,
                             UserAccountRepository users, AuditRecorder audit, Clock clock) {
         this.access = access;
         this.roleComponents = roleComponents;
@@ -67,10 +66,11 @@ public class DashboardService {
         if (role == Role.ADMIN) {
             return administratorDashboard(profile, generatedAt);
         }
-        return professionalDashboard(actor.id(), profile, generatedAt);
+        return professionalDashboard(actor, profile, generatedAt);
     }
 
-    private DashboardResponse professionalDashboard(UUID specialistId, DashboardRoleProfile profile, Instant generatedAt) {
+    private DashboardResponse professionalDashboard(ActorIdentity actor, DashboardRoleProfile profile, Instant generatedAt) {
+        UUID specialistId = actor.id();
         EnumMap<StudentStatus, Long> counts = new EnumMap<>(StudentStatus.class);
         for (StudentStatus status : StudentStatus.values()) counts.put(status, 0L);
         List<StudentStatusCountProjection> assignedCounts = students.countActiveAssignedByStatus(specialistId);
@@ -78,9 +78,11 @@ public class DashboardService {
         for (StudentStatusCountProjection count : students.countActiveByStatus()) {
             counts.put(count.getStatus(), count.getCount());
         }
-        List<UpcomingAppointmentSummary> upcoming = appointments
-                .findNextAuthorizedUpcoming(specialistId, generatedAt, PageRequest.of(0, UPCOMING_APPOINTMENT_LIMIT))
-                .stream().map(DashboardService::toSummary).toList();
+        List<UpcomingAppointmentSummary> upcoming = appointments.findUpcomingFor(actor, generatedAt,
+                        UPCOMING_APPOINTMENT_LIMIT).stream()
+                .map(item -> new UpcomingAppointmentSummary(item.id(), item.title(), item.activityType(),
+                        item.startsAt(), item.endsAt(), item.timeZoneId(), item.location()))
+                .toList();
         return new ProfessionalDashboardResponse(profile.role(), profile.heading(), generatedAt,
                 new StudentDashboardSummary(assignedTotal, counts.get(StudentStatus.CES),
                         counts.get(StudentStatus.AT_RISK), counts.get(StudentStatus.NORMAL)), upcoming);
@@ -98,8 +100,4 @@ public class DashboardService {
                 counts.getRegisteredAccounts(), counts.getAwaitingRoleAssignment(), counts.getSuspendedAccounts(), byRole);
     }
 
-    private static UpcomingAppointmentSummary toSummary(Appointment item) {
-        return new UpcomingAppointmentSummary(item.getId(), item.getTitle(), item.getActivityType(),
-                item.getStartsAt(), item.getEndsAt(), item.getTimeZoneId(), item.getLocation());
-    }
 }

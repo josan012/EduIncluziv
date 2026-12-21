@@ -5,6 +5,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -32,8 +34,8 @@ import md.eduincluziv.session.service.ProfessionalSessionService;
 import md.eduincluziv.session.validator.ProfessionalSessionValidator;
 import md.eduincluziv.student.domain.StudentStatus;
 import md.eduincluziv.student.entity.Student;
-import md.eduincluziv.student.repository.StudentRepository;
-import md.eduincluziv.student.service.StudentAccessPolicy;
+import md.eduincluziv.student.api.StudentAccessQuery;
+import md.eduincluziv.student.api.StudentAccessSummary;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -45,15 +47,15 @@ class Phase4VersionConflictTest {
         AuthenticatedUser actor = actor(specialistId);
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
         Student student = student(specialistId, now);
-        Assessment assessment = new Assessment(student, specialistId, AssessmentType.STAP,
+        Assessment assessment = new Assessment(student.getId(), specialistId, AssessmentType.STAP,
                 LocalDate.of(2026, 1, 1), "Original", "", "", null, null, now);
         AssessmentRepository assessments = mock(AssessmentRepository.class);
-        StudentAccessPolicy accessPolicy = mock(StudentAccessPolicy.class);
+        StudentAccessQuery accessPolicy = mock(StudentAccessQuery.class);
         when(assessments.findById(assessment.getId())).thenReturn(Optional.of(assessment));
         when(assessments.findForUpdateByIdAndResponsibleSpecialistId(assessment.getId(), specialistId))
                 .thenReturn(Optional.of(assessment));
 
-        AssessmentService service = new AssessmentService(assessments, mock(StudentRepository.class), accessPolicy,
+        AssessmentService service = new AssessmentService(assessments, accessPolicy,
                 new AssessmentValidator(), new AssessmentMapper(), mock(AuditRecorder.class),
                 java.time.Clock.fixed(now, java.time.ZoneOffset.UTC));
         UpdateAssessmentRequest staleRequest = new UpdateAssessmentRequest(AssessmentType.STAP,
@@ -77,16 +79,17 @@ class Phase4VersionConflictTest {
                 null, null, "Original topic", "Original description", "", now);
         ProfessionalSessionRepository sessions = mock(ProfessionalSessionRepository.class);
         SessionParticipantRepository participants = mock(SessionParticipantRepository.class);
-        StudentRepository students = mock(StudentRepository.class);
-        StudentAccessPolicy accessPolicy = mock(StudentAccessPolicy.class);
+        StudentAccessQuery accessPolicy = mock(StudentAccessQuery.class);
         when(sessions.findByIdAndResponsibleSpecialistIdAndArchivedAtIsNull(session.getId(), specialistId))
                 .thenReturn(Optional.of(session));
         when(sessions.findForUpdateByIdAndResponsibleSpecialistIdAndArchivedAtIsNull(session.getId(), specialistId))
                 .thenReturn(Optional.of(session));
         when(participants.findStudentIdsBySessionId(session.getId())).thenReturn(List.of(student.getId()));
-        when(students.findAllById(List.of(student.getId()))).thenReturn(List.of(student));
+        when(accessPolicy.findActiveSessionStudentsForWrite(any(), eq(List.of(student.getId()))))
+                .thenReturn(List.of(new StudentAccessSummary(student.getId(), student.getFirstName(),
+                        student.getLastName(), student.getRegistrationCode())));
 
-        ProfessionalSessionService service = new ProfessionalSessionService(sessions, participants, students,
+        ProfessionalSessionService service = new ProfessionalSessionService(sessions, participants,
                 accessPolicy, new ProfessionalSessionValidator(), new ProfessionalSessionMapper(),
                 mock(AuditRecorder.class), java.time.Clock.fixed(now, java.time.ZoneOffset.UTC));
         UpdateProfessionalSessionRequest staleRequest = new UpdateProfessionalSessionRequest(SessionType.INDIVIDUAL,

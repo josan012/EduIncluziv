@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import md.eduincluziv.common.security.ActorIdentity;
-import md.eduincluziv.assessment.repository.AssessmentRepository;
+import md.eduincluziv.assessment.api.AssessmentReportStatisticsQuery;
 import md.eduincluziv.report.domain.ReportDataContext;
 import md.eduincluziv.report.domain.ReportInterval;
 import md.eduincluziv.report.domain.ReportPeriod;
@@ -16,22 +16,22 @@ import md.eduincluziv.report.domain.ReportStatistics;
 import md.eduincluziv.report.domain.ReportType;
 import md.eduincluziv.report.generator.PsychologicalReportGenerator;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.session.repository.ProfessionalSessionRepository;
+import md.eduincluziv.session.api.SessionReportStatisticsQuery;
 import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
 
 class ReportPatternTest {
     @Test void factoryMethodSelectsTheReportGeneratorSubclass() {
         var creator = new PsychologicalReportCreator();
-        var modules = new PsychologistModuleFactory(mock(AssessmentRepository.class),
-                mock(ProfessionalSessionRepository.class)).createFamily();
+        var modules = new PsychologistModuleFactory(mock(AssessmentReportStatisticsQuery.class),
+                mock(SessionReportStatisticsQuery.class)).createFamily();
         assertThat(creator.create(modules)).isInstanceOf(PsychologicalReportGenerator.class);
-        assertThatThrownBy(() -> creator.create(new SupportTeacherModuleFactory(mock(AssessmentRepository.class),
-                mock(ProfessionalSessionRepository.class)).createFamily())).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> creator.create(new SupportTeacherModuleFactory(mock(AssessmentReportStatisticsQuery.class),
+                mock(SessionReportStatisticsQuery.class)).createFamily())).isInstanceOf(IllegalArgumentException.class);
     }
     @Test void abstractFactoryProductsAreACompatibleRoleFamily() {
-        var factory = new PsychopedagogueModuleFactory(mock(AssessmentRepository.class),
-                mock(ProfessionalSessionRepository.class));
+        var factory = new PsychopedagogueModuleFactory(mock(AssessmentReportStatisticsQuery.class),
+                mock(SessionReportStatisticsQuery.class));
         var family = factory.createFamily();
         assertThat(family.reportType()).isEqualTo(ReportType.PSYCHOPEDAGOGICAL);
         assertThat(family.statistics().reportType()).isEqualTo(family.reportType());
@@ -48,7 +48,7 @@ class ReportPatternTest {
             public ReportStatistics calculate(UUID caller, UUID student, ReportInterval interval) {
                 order.add("statistics"); return new ReportStatistics(1, 2);
             }
-            public java.util.Map<UUID, ReportStatistics> calculateForStudents(List<UUID> students,
+            public java.util.Map<UUID, ReportStatistics> calculateForStudents(ActorIdentity actor, List<UUID> students,
                     ReportInterval interval) { return java.util.Map.of(); }
         };
         ReportSectionProvider sections = new ReportSectionProvider() {

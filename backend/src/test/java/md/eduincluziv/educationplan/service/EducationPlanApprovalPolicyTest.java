@@ -31,8 +31,6 @@ import md.eduincluziv.educationplan.repository.ObjectiveRepository;
 import md.eduincluziv.educationplan.repository.ProgressEntryRepository;
 import md.eduincluziv.educationplan.validator.EducationPlanValidator;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.student.entity.Student;
-import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.service.StudentAccessPolicy;
 import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
@@ -45,18 +43,18 @@ class EducationPlanApprovalPolicyTest {
         UUID specialistId = UUID.randomUUID();
         AuthenticatedUser actor = new AuthenticatedUser(specialistId, "specialist@example.org", "Specialist",
                 "hash", Role.PSYCHOLOGIST);
-        Student student = new Student("APPROVAL-UNIT-1", "Fictional", "Learner", LocalDate.of(2014, 1, 1),
-                md.eduincluziv.student.domain.StudentStatus.CES, null, specialistId, now);
-        EducationPlan plan = new EducationPlan(student, specialistId, EducationPlanType.INDIVIDUAL_EDUCATIONAL,
+        EducationPlan plan = new EducationPlan(UUID.randomUUID(), specialistId, EducationPlanType.INDIVIDUAL_EDUCATIONAL,
                 "Plan", "", "2026-2027", LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), now);
         plan.transitionTo(EducationPlanStatus.PENDING_APPROVAL, now);
         UUID planId = plan.getId();
 
         EducationPlanRepository plans = mock(EducationPlanRepository.class);
-        given(plans.findAccessibleForUpdate(planId, specialistId)).willReturn(Optional.of(plan));
+        given(plans.findStudentIdByIdAndResponsibleSpecialistId(planId, specialistId))
+                .willReturn(Optional.of(plan.getStudentId()));
+        given(plans.findForUpdateByIdAndResponsibleSpecialistId(planId, specialistId)).willReturn(Optional.of(plan));
         StudentAccessPolicy accessPolicy = mock(StudentAccessPolicy.class);
         EducationPlanService service = new EducationPlanService(plans, mock(ObjectiveRepository.class),
-                mock(ProgressEntryRepository.class), mock(StudentRepository.class), accessPolicy,
+                mock(ProgressEntryRepository.class), accessPolicy,
                 new EducationPlanStateResolver(List.of(new DraftPlanState(), new PendingApprovalPlanState(),
                         new ActivePlanState(), new CompletedPlanState(), new ArchivedPlanState())),
                 new EducationPlanValidator(), mock(EducationPlanMapper.class), mock(ObjectiveMapper.class),

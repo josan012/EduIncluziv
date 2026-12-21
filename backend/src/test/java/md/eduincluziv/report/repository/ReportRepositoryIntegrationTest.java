@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
+import md.eduincluziv.assessment.api.AssessmentReportStatisticsQuery;
 import md.eduincluziv.assessment.domain.AssessmentType;
 import md.eduincluziv.assessment.entity.Assessment;
 import md.eduincluziv.assessment.repository.AssessmentRepository;
@@ -15,6 +16,7 @@ import md.eduincluziv.report.domain.ReportType;
 import md.eduincluziv.report.entity.ReportRecord;
 import md.eduincluziv.session.domain.ActivityType;
 import md.eduincluziv.session.domain.SessionType;
+import md.eduincluziv.session.api.SessionReportStatisticsQuery;
 import md.eduincluziv.session.entity.ProfessionalSession;
 import md.eduincluziv.session.entity.SessionParticipant;
 import md.eduincluziv.session.repository.ProfessionalSessionRepository;
@@ -27,18 +29,18 @@ import md.eduincluziv.student.repository.StudentSpecialistAssignmentRepository;
 import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.entity.UserAccount;
 import md.eduincluziv.user.repository.UserAccountRepository;
+import md.eduincluziv.common.security.ActorIdentity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-@DataJpaTest
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@SpringBootTest
 @Testcontainers
 class ReportRepositoryIntegrationTest {
     @Container private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17-alpine");
@@ -56,7 +58,10 @@ class ReportRepositoryIntegrationTest {
     @Autowired private AssessmentRepository assessments;
     @Autowired private ProfessionalSessionRepository sessions;
     @Autowired private SessionParticipantRepository participants;
+    @Autowired private AssessmentReportStatisticsQuery assessmentStatistics;
+    @Autowired private SessionReportStatisticsQuery sessionStatistics;
 
+    @Transactional
     @Test void reportMetadataPersistsAndAggregateCountsRespectAssignmentForEveryGroupParticipant() {
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
         UserAccount specialist = activeSpecialist("report-integration@example.org", now);
@@ -64,7 +69,7 @@ class ReportRepositoryIntegrationTest {
         Student first = student(specialist, "REPORT-1", now);
         Student second = student(specialist, "REPORT-2", now);
         StudentSpecialistAssignment secondAssignment = assignments.findHistoryByStudentId(second.getId()).getFirst();
-        assessments.saveAndFlush(new Assessment(first, specialist.getId(), AssessmentType.PSYCHOLOGICAL,
+        assessments.saveAndFlush(new Assessment(first.getId(), specialist.getId(), AssessmentType.PSYCHOLOGICAL,
                 LocalDate.of(2026, 3, 1), "count only", "", "", null, null, now));
         ProfessionalSession individual = sessions.saveAndFlush(new ProfessionalSession(specialist.getId(),
                 SessionType.INDIVIDUAL, ActivityType.PSYCHOLOGICAL_COUNSELING, LocalDate.of(2026, 3, 2),
@@ -72,17 +77,18 @@ class ReportRepositoryIntegrationTest {
         ProfessionalSession group = sessions.saveAndFlush(new ProfessionalSession(specialist.getId(),
                 SessionType.GROUP, ActivityType.EDUCATIONAL_ACTIVITY, LocalDate.of(2026, 3, 3),
                 LocalTime.of(10, 0), 45, null, null, "Topic", "Summary", "", now));
-        participants.saveAllAndFlush(List.of(new SessionParticipant(individual, first),
-                new SessionParticipant(group, first), new SessionParticipant(group, second)));
+        participants.saveAllAndFlush(List.of(new SessionParticipant(individual, first.getId()),
+                new SessionParticipant(group, first.getId()), new SessionParticipant(group, second.getId())));
 
-        assertThat(assessments.countReportableByStudentAndPeriod(first.getId(), specialist.getId(),
+        ActorIdentity actor = specialist::getId;
+        assertThat(assessmentStatistics.countReportableByStudentAndPeriod(actor, first.getId(),
                 LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31))).isEqualTo(1);
-        assertThat(sessions.countReportableByStudentAndPeriod(first.getId(), specialist.getId(),
+        assertThat(sessionStatistics.countReportableByStudentAndPeriod(actor, first.getId(),
                 LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31))).isEqualTo(2);
 
         secondAssignment.revoke(specialist.getId(), now.plusSeconds(1));
         assignments.flush();
-        assertThat(sessions.countReportableByStudentAndPeriod(first.getId(), specialist.getId(),
+        assertThat(sessionStatistics.countReportableByStudentAndPeriod(actor, first.getId(),
                 LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31))).isEqualTo(1);
 
         ReportRecord report = reports.saveAndFlush(new ReportRecord(ReportType.PSYCHOLOGICAL, ReportPeriod.MONTHLY,

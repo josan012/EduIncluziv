@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import md.eduincluziv.common.audit.AuditRecorder;
-import md.eduincluziv.appointment.repository.AppointmentRepository;
+import md.eduincluziv.appointment.api.UpcomingAppointmentQuery;
 import md.eduincluziv.dashboard.dto.AdministratorDashboardResponse;
 import md.eduincluziv.dashboard.dto.ProfessionalDashboardResponse;
 import md.eduincluziv.report.domain.ReportType;
@@ -30,7 +30,7 @@ class DashboardServiceTest {
     private final UserAccessQuery access = mock(UserAccessQuery.class);
     private final ReportModuleFactoryRegistry profiles = mock(ReportModuleFactoryRegistry.class);
     private final StudentRepository students = mock(StudentRepository.class);
-    private final AppointmentRepository appointments = mock(AppointmentRepository.class);
+    private final UpcomingAppointmentQuery appointments = mock(UpcomingAppointmentQuery.class);
     private final UserAccountRepository users = mock(UserAccountRepository.class);
     private final AuditRecorder audit = mock(AuditRecorder.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
@@ -51,7 +51,7 @@ class DashboardServiceTest {
         StudentStatusCountProjection allNormal = projection(StudentStatus.NORMAL, 6);
         when(students.countActiveAssignedByStatus(userId)).thenReturn(List.of(assignedCes, assignedRisk));
         when(students.countActiveByStatus()).thenReturn(List.of(allCes, allRisk, allNormal));
-        when(appointments.findNextAuthorizedUpcoming(eq(userId), eq(clock.instant()), any())).thenReturn(List.of());
+        when(appointments.findUpcomingFor(eq(actor), eq(clock.instant()), eq(5))).thenReturn(List.of());
 
         ProfessionalDashboardResponse result = (ProfessionalDashboardResponse) service.getDashboard(actor);
 
@@ -61,7 +61,7 @@ class DashboardServiceTest {
         assertEquals(6, result.students().normal());
         verify(students).countActiveAssignedByStatus(userId);
         verify(students).countActiveByStatus();
-        verify(appointments).findNextAuthorizedUpcoming(eq(userId), eq(clock.instant()), any());
+        verify(appointments).findUpcomingFor(eq(actor), eq(clock.instant()), eq(5));
         verify(audit).recordSensitiveAccess(userId, "DASHBOARD_READ", "DASHBOARD", null, "SUCCEEDED");
     }
 
