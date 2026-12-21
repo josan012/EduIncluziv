@@ -23,7 +23,7 @@ import md.eduincluziv.auth.repository.AuthActionTokenRepository;
 import md.eduincluziv.auth.repository.MfaCredentialRepository;
 import md.eduincluziv.auth.repository.MfaRecoveryCodeRepository;
 import md.eduincluziv.user.repository.UserAccountRepository;
-import md.eduincluziv.notification.EmailGateway;
+import md.eduincluziv.common.email.EmailGateway;
 import md.eduincluziv.student.repository.SchoolClassRepository;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.repository.StudentSpecialistAssignmentRepository;

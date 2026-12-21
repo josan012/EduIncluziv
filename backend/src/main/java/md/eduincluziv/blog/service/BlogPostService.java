@@ -16,7 +16,7 @@ import md.eduincluziv.blog.repository.BlogPostRepository;
 import md.eduincluziv.blog.repository.BlogPostSpecifications;
 import md.eduincluziv.common.event.AfterCommitEventPublisher;
 import md.eduincluziv.common.exception.ApiException;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.api.UserAccessQuery;
 import org.springframework.data.domain.Page;
@@ -51,7 +51,7 @@ public class BlogPostService {
     }
 
     @Transactional
-    public BlogPostResponse create(AuthenticatedUser actor, SaveBlogPostRequest request) {
+    public BlogPostResponse create(ActorIdentity actor, SaveBlogPostRequest request) {
         Role role = active(actor);
         requireWriter(role);
         BlogPost post = posts.save(new BlogPost(actor.id(), request.title(), sanitizer.sanitize(request.bodyHtml()),
@@ -61,7 +61,7 @@ public class BlogPostService {
     }
 
     @Transactional(readOnly = true)
-    public BlogPostResponse get(AuthenticatedUser actor, UUID id) {
+    public BlogPostResponse get(ActorIdentity actor, UUID id) {
         Role role = active(actor);
         BlogPost post = posts.findById(id).orElseThrow(this::missing);
         if (!canView(actor, role, post)) {
@@ -71,7 +71,7 @@ public class BlogPostService {
     }
 
     @Transactional(readOnly = true)
-    public Page<BlogPostResponse> list(AuthenticatedUser actor, BlogPostStatus status, UUID author,
+    public Page<BlogPostResponse> list(ActorIdentity actor, BlogPostStatus status, UUID author,
                                        Instant publishedFrom, Instant publishedTo, int page, int size) {
         Role role = active(actor);
         bounds(page, size);
@@ -85,7 +85,7 @@ public class BlogPostService {
     }
 
     @Transactional
-    public BlogPostResponse update(AuthenticatedUser actor, UUID id, SaveBlogPostRequest request) {
+    public BlogPostResponse update(ActorIdentity actor, UUID id, SaveBlogPostRequest request) {
         Role role = active(actor);
         requireWriter(role);
         BlogPost post = ownedPost(actor, role, id);
@@ -102,7 +102,7 @@ public class BlogPostService {
     }
 
     @Transactional
-    public BlogPostResponse publish(AuthenticatedUser actor, UUID id) {
+    public BlogPostResponse publish(ActorIdentity actor, UUID id) {
         Role role = active(actor);
         requireWriter(role);
         BlogPost post = ownedPost(actor, role, id);
@@ -118,7 +118,7 @@ public class BlogPostService {
     }
 
     @Transactional
-    public void archive(AuthenticatedUser actor, UUID id) {
+    public void archive(ActorIdentity actor, UUID id) {
         Role role = active(actor);
         requireWriter(role);
         BlogPost post = ownedPost(actor, role, id);
@@ -130,7 +130,7 @@ public class BlogPostService {
         audit.record(actor.id(), "BLOG_POST_ARCHIVED", "BLOG_POST", id, "SUCCEEDED");
     }
 
-    private BlogPost ownedPost(AuthenticatedUser actor, Role role, UUID id) {
+    private BlogPost ownedPost(ActorIdentity actor, Role role, UUID id) {
         BlogPost post = posts.findById(id).orElseThrow(this::missing);
         if (role != Role.ADMIN && !post.getAuthorUserId().equals(actor.id())) {
             throw missing();
@@ -138,14 +138,14 @@ public class BlogPostService {
         return post;
     }
 
-    private Role active(AuthenticatedUser actor) {
+    private Role active(ActorIdentity actor) {
         if (actor == null) {
             throw denied();
         }
         return access.requireActiveRole(actor.id(), ACTIVE_ROLES);
     }
 
-    private boolean canView(AuthenticatedUser actor, Role role, BlogPost post) {
+    private boolean canView(ActorIdentity actor, Role role, BlogPost post) {
         return role == Role.ADMIN || post.getAuthorUserId().equals(actor.id())
                 || (post.getStatus() == BlogPostStatus.PUBLISHED
                 && (post.getVisibleRoles().isEmpty() || post.getVisibleRoles().contains(role)));

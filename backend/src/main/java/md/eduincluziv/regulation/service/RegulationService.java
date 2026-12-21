@@ -23,7 +23,7 @@ import md.eduincluziv.regulation.dto.RegulationResponse;
 import md.eduincluziv.regulation.entity.Regulation;
 import md.eduincluziv.regulation.repository.RegulationRepository;
 import md.eduincluziv.regulation.repository.RegulationSpecifications;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.api.UserAccessQuery;
 import org.slf4j.Logger;
@@ -65,7 +65,7 @@ public class RegulationService {
     }
 
     @Transactional
-    public RegulationResponse create(AuthenticatedUser actor, RegulationMetadataRequest request, MultipartFile file) {
+    public RegulationResponse create(ActorIdentity actor, RegulationMetadataRequest request, MultipartFile file) {
         requireAdministrator(actor);
         byte[] bytes = read(file);
         String filename = safeFilename(file.getOriginalFilename());
@@ -90,7 +90,7 @@ public class RegulationService {
     }
 
     @Transactional(readOnly = true)
-    public Page<RegulationResponse> list(AuthenticatedUser actor, RegulationCategory category, String title,
+    public Page<RegulationResponse> list(ActorIdentity actor, RegulationCategory category, String title,
                                         int page, int size) {
         Role role = requireActive(actor);
         bounds(page, size);
@@ -100,12 +100,12 @@ public class RegulationService {
     }
 
     @Transactional(readOnly = true)
-    public RegulationResponse get(AuthenticatedUser actor, UUID id) {
+    public RegulationResponse get(ActorIdentity actor, UUID id) {
         return response(authorized(actor, id));
     }
 
     @Transactional
-    public RegulationResponse update(AuthenticatedUser actor, UUID id, RegulationMetadataRequest request) {
+    public RegulationResponse update(ActorIdentity actor, UUID id, RegulationMetadataRequest request) {
         requireAdministrator(actor);
         validateEffectiveDates(request);
         Regulation regulation = regulations.findById(id).orElseThrow(this::missing);
@@ -120,7 +120,7 @@ public class RegulationService {
     }
 
     @Transactional
-    public void archive(AuthenticatedUser actor, UUID id) {
+    public void archive(ActorIdentity actor, UUID id) {
         requireAdministrator(actor);
         Regulation regulation = regulations.findById(id).orElseThrow(this::missing);
         try {
@@ -132,7 +132,7 @@ public class RegulationService {
     }
 
     @Transactional(readOnly = true)
-    public ResponseEntity<byte[]> download(AuthenticatedUser actor, UUID id) {
+    public ResponseEntity<byte[]> download(ActorIdentity actor, UUID id) {
         Regulation regulation = authorized(actor, id);
         audit.recordSensitiveAccess(actor.id(), "REGULATION_CONTENT_READ", "REGULATION", id, "SUCCEEDED");
         try (InputStream input = storage.read(regulation.getStorageKey())) {
@@ -148,7 +148,7 @@ public class RegulationService {
         }
     }
 
-    private Regulation authorized(AuthenticatedUser actor, UUID id) {
+    private Regulation authorized(ActorIdentity actor, UUID id) {
         Role role = requireActive(actor);
         Regulation regulation = regulations.findByIdAndStatus(id, RegulationStatus.ACTIVE).orElseThrow(this::missing);
         if (role != Role.ADMIN && !regulation.getVisibleRoles().isEmpty()
@@ -158,14 +158,14 @@ public class RegulationService {
         return regulation;
     }
 
-    private Role requireActive(AuthenticatedUser actor) {
+    private Role requireActive(ActorIdentity actor) {
         if (actor == null) {
             throw denied();
         }
         return access.requireActiveRole(actor.id(), ACTIVE_ROLES);
     }
 
-    private void requireAdministrator(AuthenticatedUser actor) {
+    private void requireAdministrator(ActorIdentity actor) {
         if (actor == null) {
             throw denied();
         }

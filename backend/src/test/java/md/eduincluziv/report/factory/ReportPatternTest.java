@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.assessment.repository.AssessmentRepository;
 import md.eduincluziv.report.domain.ReportDataContext;
 import md.eduincluziv.report.domain.ReportInterval;
@@ -37,7 +38,7 @@ class ReportPatternTest {
         assertThat(family.sections().reportType()).isEqualTo(family.reportType());
         assertThat(family.policy().reportType()).isEqualTo(family.reportType());
         assertThatThrownBy(() -> family.policy().authorize(new AuthenticatedUser(UUID.randomUUID(), "x@y.z", "X", "x",
-                Role.PSYCHOLOGIST), ReportType.PSYCHOPEDAGOGICAL)).isInstanceOf(RuntimeException.class);
+                Role.PSYCHOLOGIST), Role.PSYCHOLOGIST, ReportType.PSYCHOPEDAGOGICAL)).isInstanceOf(RuntimeException.class);
     }
     @Test void templateRunsPolicyBeforeAggregationAndBuildsImmutableResult() {
         var order = new java.util.ArrayList<String>();
@@ -59,11 +60,11 @@ class ReportPatternTest {
         ReportIdentityPolicy policy = new ReportIdentityPolicy() {
             public ReportType reportType() { return ReportType.PSYCHOLOGICAL; }
             public String title() { return "Psychological activity summary"; }
-            public void authorize(AuthenticatedUser actor, ReportType type) { order.add("authorize"); }
+            public void authorize(ActorIdentity actor, Role currentRole, ReportType type) { order.add("authorize"); }
         };
         var family = new ReportModuleBundle(ReportType.PSYCHOLOGICAL, stats, sections, policy);
         var actor = new AuthenticatedUser(id, "psych@example.org", "Psych", "hash", Role.PSYCHOLOGIST);
-        var result = new PsychologicalReportGenerator(family).generate(new ReportDataContext(actor, UUID.randomUUID(),
+        var result = new PsychologicalReportGenerator(family).generate(new ReportDataContext(actor, Role.PSYCHOLOGIST, UUID.randomUUID(),
                 ReportType.PSYCHOLOGICAL, ReportPeriod.WEEKLY,
                 new ReportInterval(LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), "2023-2024")));
         assertThat(order).containsExactly("authorize", "statistics", "sections");

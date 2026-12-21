@@ -28,10 +28,11 @@ import md.eduincluziv.report.factory.ReportCreatorRegistry;
 import md.eduincluziv.report.factory.ReportModuleFactoryRegistry;
 import md.eduincluziv.report.render.ReportRenderer;
 import md.eduincluziv.report.repository.ReportRepository;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.entity.Student;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.service.StudentAccessPolicy;
+import md.eduincluziv.user.api.Role;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -70,17 +71,17 @@ public class ReportService {
     }
 
     @Transactional
-    public ReportMetadataResponse create(AuthenticatedUser actor, CreateReportRequest request) {
-        access.requireProfessional(actor);
+    public ReportMetadataResponse create(ActorIdentity actor, CreateReportRequest request) {
+        Role currentRole = access.requireProfessional(actor);
         if (request == null || request.type() == null || request.period() == null || request.referenceDate() == null)
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REPORT_REQUEST", "Report type, period and reference date are required.");
         ReportType type = request.type();
         var family = modules.create(type);
-        family.policy().authorize(actor, type);
+        family.policy().authorize(actor, currentRole, type);
         if (type == ReportType.INSTITUTIONAL)
             throw new ApiException(HttpStatus.FORBIDDEN, "INSTITUTIONAL_REPORT_POLICY_UNCONFIGURED",
                     "Institutional reporting is unavailable until an aggregation policy is approved.");
-        if (request.studentIds() != null) return createAggregate(actor, request, family);
+        if (request.studentIds() != null) return createAggregate(actor, currentRole, request, family);
         if (request.studentId() == null)
             throw new ApiException(HttpStatus.BAD_REQUEST, "STUDENT_SCOPE_REQUIRED", "A student scope is required.");
         access.requireStudentAssignment(actor, request.studentId());
@@ -88,7 +89,8 @@ public class ReportService {
 
         ReportInterval interval = periods.calculate(request.period(), request.referenceDate());
         var generator = creators.get(type).create(family);
-        var data = generator.generate(new ReportDataContext(actor, request.studentId(), type, request.period(), interval));
+        var data = generator.generate(new ReportDataContext(actor, currentRole, request.studentId(), type,
+                request.period(), interval));
         byte[] pdf;
         try { pdf = renderer.render(data); }
         catch (IOException | RuntimeException exception) {
@@ -101,9 +103,8 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ReportMetadataResponse> list(AuthenticatedUser actor, UUID studentId, ReportType type,
+    public Page<ReportMetadataResponse> list(ActorIdentity actor, UUID studentId, ReportType type,
                                                ReportPeriod period, int page, int size) {
-        access.requireProfessional(actor);
         validatePage(page, size);
         ReportType allowed = allowedType(actor);
         if (type != null && type != allowed) throw forbidden();
@@ -119,7 +120,7 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ReportStudentOptionResponse> findStudentOptions(AuthenticatedUser actor, String query,
+    public Page<ReportStudentOptionResponse> findStudentOptions(ActorIdentity actor, String query,
                                                                 int page, int size) {
         access.requireProfessional(actor);
         if (query != null && query.length() > 100) {
@@ -136,14 +137,14 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-    public ReportMetadataResponse get(AuthenticatedUser actor, UUID id) {
+    public ReportMetadataResponse get(ActorIdentity actor, UUID id) {
         ReportRecord report = reports.findByIdAndStatus(id, ReportStatus.READY).orElseThrow(this::notFound);
         authorize(actor, report);
         return toResponse(report);
     }
 
     @Transactional(readOnly = true)
-    public ReportArtifact download(AuthenticatedUser actor, UUID id) {
+    public ReportArtifact download(ActorIdentity actor, UUID id) {
         ReportRecord report = reports.findByIdAndStatus(id, ReportStatus.READY).orElseThrow(this::notFound);
         authorize(actor, report);
         byte[] content;
@@ -159,7 +160,7 @@ public class ReportService {
     }
 
     @Transactional
-    public void archive(AuthenticatedUser actor, UUID id) {
+    public void archive(ActorIdentity actor, UUID id) {
         ReportRecord report = reports.findByIdAndStatus(id, ReportStatus.READY).orElseThrow(this::notFound);
         authorize(actor, report);
         if (!report.getGeneratedByUserId().equals(actor.id())) throw notFound();
@@ -167,14 +168,14 @@ public class ReportService {
         audit.record(actor.id(), "REPORT_ARCHIVED", "REPORT", report.getId(), "SUCCEEDED");
     }
 
-    private void authorize(AuthenticatedUser actor, ReportRecord report) {
-        access.requireProfessional(actor);
+    private void authorize(ActorIdentity actor, ReportRecord report) {
+        Role currentRole = access.requireProfessional(actor);
         if (report.getStudentId() == null && !report.getGeneratedByUserId().equals(actor.id())) throw notFound();
         if (report.getStudentId() != null) access.requireStudentAssignment(actor, report.getStudentId());
-        modules.create(report.getType()).policy().authorize(actor, report.getType());
+        modules.create(report.getType()).policy().authorize(actor, currentRole, report.getType());
     }
 
-    private ReportMetadataResponse createAggregate(AuthenticatedUser actor, CreateReportRequest request,
+    private ReportMetadataResponse createAggregate(ActorIdentity actor, Role currentRole, CreateReportRequest request,
                                                     md.eduincluziv.report.factory.ReportModuleBundle family) {
         if (request.studentId() != null) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REPORT_SCOPE",
                 "Specify either a single student or an aggregate student selection.");
@@ -197,7 +198,7 @@ public class ReportService {
 
         ReportInterval interval = periods.calculate(request.period(), request.referenceDate());
         var generator = creators.get(request.type()).create(family);
-        var data = generator.generateAggregate(actor, request.period(), interval,
+        var data = generator.generateAggregate(actor, currentRole, request.period(), interval,
                 selectedStudents.stream().map(student -> new ReportStudentIdentity(student.getId(),
                         student.getFirstName(), student.getLastName(), student.getRegistrationCode())).toList(),
                 request.studentIds().isEmpty());
@@ -211,7 +212,7 @@ public class ReportService {
         return persist(actor, request.type(), request.period(), interval, null, pdf);
     }
 
-    private ReportMetadataResponse persist(AuthenticatedUser actor, ReportType type, ReportPeriod period,
+    private ReportMetadataResponse persist(ActorIdentity actor, ReportType type, ReportPeriod period,
                                            ReportInterval interval, UUID studentId, byte[] pdf) {
         String key = UUID.randomUUID().toString();
         try { storage.store(key, new ByteArrayInputStream(pdf)); }
@@ -232,8 +233,8 @@ public class ReportService {
         return toResponse(saved);
     }
 
-    private ReportType allowedType(AuthenticatedUser actor) {
-        return switch (actor.role()) {
+    private ReportType allowedType(ActorIdentity actor) {
+        return switch (access.requireProfessional(actor)) {
             case PSYCHOLOGIST -> ReportType.PSYCHOLOGICAL;
             case PSYCHOPEDAGOGUE -> ReportType.PSYCHOPEDAGOGICAL;
             case SUPPORT_TEACHER -> ReportType.SUPPORT_TEACHER;

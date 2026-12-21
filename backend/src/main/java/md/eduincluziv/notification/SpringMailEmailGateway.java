@@ -1,5 +1,6 @@
 package md.eduincluziv.notification;
 
+import md.eduincluziv.common.email.EmailGateway;
 import jakarta.mail.MessagingException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;

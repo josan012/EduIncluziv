@@ -11,7 +11,7 @@ import md.eduincluziv.document.dto.DocumentMetadataResponse;
 import md.eduincluziv.document.entity.DocumentRecord;
 import md.eduincluziv.document.infrastructure.DocumentStorage;
 import md.eduincluziv.document.repository.DocumentRepository;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.service.StudentAccessPolicy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -39,7 +39,7 @@ public final class SecureDocumentAccessProxy implements DocumentAccess {
     }
 
     @Override
-    public DocumentMetadataResponse metadata(AuthenticatedUser actor, UUID documentId) {
+    public DocumentMetadataResponse metadata(ActorIdentity actor, UUID documentId) {
         DocumentRecord record = authorizedRecord(actor, documentId, "DOCUMENT_METADATA_READ");
         DocumentMetadataResponse response = delegate.metadata(actor, documentId);
         audit.recordSensitiveAccess(actor.id(), "DOCUMENT_METADATA_READ", "DOCUMENT", documentId, "SUCCEEDED");
@@ -47,7 +47,7 @@ public final class SecureDocumentAccessProxy implements DocumentAccess {
     }
 
     @Override
-    public DocumentDownload download(AuthenticatedUser actor, UUID documentId) throws IOException {
+    public DocumentDownload download(ActorIdentity actor, UUID documentId) throws IOException {
         DocumentRecord record = authorizedRecord(actor, documentId, "DOCUMENT_CONTENT_READ");
         if (record.getStatus() != DocumentStatus.AVAILABLE || record.getScanStatus() != DocumentScanStatus.CLEAN) {
             audit.recordSensitiveAccess(actor.id(), "DOCUMENT_CONTENT_READ", "DOCUMENT", documentId, "QUARANTINED");
@@ -65,12 +65,12 @@ public final class SecureDocumentAccessProxy implements DocumentAccess {
     }
 
     @Override
-    public void authorize(AuthenticatedUser actor, UUID documentId) {
+    public void authorize(ActorIdentity actor, UUID documentId) {
         DocumentRecord record = authorizedRecord(actor, documentId, "DOCUMENT_ACCESS_CHECK");
         audit.recordSensitiveAccess(actor.id(), "DOCUMENT_ACCESS_CHECK", "DOCUMENT", record.getId(), "SUCCEEDED");
     }
 
-    private DocumentRecord authorizedRecord(AuthenticatedUser actor, UUID documentId, String action) {
+    private DocumentRecord authorizedRecord(ActorIdentity actor, UUID documentId, String action) {
         DocumentRecord record;
         try {
             record = documents.findById(documentId).orElseThrow(() -> new IllegalArgumentException("document not found"));

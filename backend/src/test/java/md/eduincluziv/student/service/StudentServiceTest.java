@@ -39,6 +39,7 @@ class StudentServiceTest {
             AuthenticatedUser actor = new AuthenticatedUser(userId, "worker@example.org", "Worker", "", role);
             StudentRepository students = mock(StudentRepository.class);
             StudentAccessPolicy policy = mock(StudentAccessPolicy.class);
+            when(policy.requireProfessional(actor)).thenReturn(role);
             when(students.findAssignedStudents(any(), any(), any(), any(), anyBoolean(), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of()));
             when(students.findAllVisibleStudents(any(), any(), any(), anyBoolean(), any(Pageable.class)))

@@ -51,7 +51,7 @@ final class ArchitectureViolationFactory {
             return "E-SECURITY-PRINCIPAL-ADAPTER";
         }
         if ("md.eduincluziv.security.SessionRevocationService".equals(target)
-                || "md.eduincluziv.security.SessionSummary".equals(target)) {
+                || "md.eduincluziv.common.security.SessionSummary".equals(target)) {
             return "E-AUTH-SESSION-CONTRACT";
         }
         if (("user".equals(sourceModule) && "audit".equals(targetModule))
@@ -91,7 +91,7 @@ final class ArchitectureViolationFactory {
                 return "Replace AuthenticatedUser in application and domain APIs with a minimal actor identity contract, adapt it in controllers, preserve role freshness and resource-level authorization, and verify the boundary with security integration tests.";
             }
             if ("md.eduincluziv.security.SessionRevocationService".equals(target)
-                    || "md.eduincluziv.security.SessionSummary".equals(target)) {
+                    || "md.eduincluziv.common.security.SessionSummary".equals(target)) {
                 return "Expose bounded session listing and revocation through an approved Auth/User application contract while preserving visibility, revocation, role freshness, and suspended-account behavior.";
             }
             return "Move bootstrap and security access behind approved User/Auth application contracts; retain only documented framework wiring that does not touch business persistence internals.";

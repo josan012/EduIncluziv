@@ -231,7 +231,7 @@ final class ArchitectureRuleEngine {
             if (("config".equals(edge.sourceModule()) || "security".equals(edge.sourceModule()))
                     && ArchitecturePackages.isBusinessModule(edge.targetModule())
                     && !(ArchitecturePackages.isPublicContract(edge.targetPackage(), edge.targetModule())
-                    && ArchitecturePackages.allowsSupportApiDependency(edge.sourceModule(), edge.targetModule()))
+                    && ArchitecturePackages.allowsSupportApiDependency(edge.sourceModule(), edge.targetName()))
                     && !isApprovedBootstrapException(edge.source(), edge.targetName())) {
                 violations.add(edge.violation(
                         "ARCH-09",
@@ -276,7 +276,7 @@ final class ArchitectureRuleEngine {
                 "md.eduincluziv.document.infrastructure.DocumentStorage",
                 "md.eduincluziv.document.infrastructure.LocalFileStorageAdapter", violations);
         verifyAdapterPort(classByName,
-                "md.eduincluziv.notification.EmailGateway",
+                "md.eduincluziv.common.email.EmailGateway",
                 "md.eduincluziv.notification.SpringMailEmailGateway", violations);
         verifyAdapterPort(classByName,
                 "md.eduincluziv.report.render.PdfRenderer",

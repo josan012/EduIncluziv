@@ -23,7 +23,7 @@ import md.eduincluziv.appointment.repository.RecurrenceRuleRepository;
 import md.eduincluziv.appointment.validator.AppointmentValidationChain;
 import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.entity.Student;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.service.StudentAccessPolicy;
@@ -67,7 +67,7 @@ public class AppointmentService {
     }
 
     @Transactional
-    public AppointmentCreationResponse create(AuthenticatedUser actor, CreateAppointmentRequest request) {
+    public AppointmentCreationResponse create(ActorIdentity actor, CreateAppointmentRequest request) {
         AppointmentDraft draft = new AppointmentDraft(request.studentId(), request.activityType(), request.title(),
                 request.startsAt(), request.endsAt(), request.location(), request.observations(),
                 request.recurrence() == null ? null : request.recurrence().endDate(), null);
@@ -94,14 +94,14 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public AppointmentResponse get(AuthenticatedUser actor, UUID appointmentId) {
+    public AppointmentResponse get(ActorIdentity actor, UUID appointmentId) {
         accessPolicy.requireProfessional(actor);
         return appointments.findAccessibleById(appointmentId, actor.id()).map(mapper::toResponse)
                 .orElseThrow(this::notFound);
     }
 
     @Transactional
-    public AppointmentResponse update(AuthenticatedUser actor, UUID appointmentId,
+    public AppointmentResponse update(ActorIdentity actor, UUID appointmentId,
                                       UpdateAppointmentRequest request) {
         accessPolicy.requireProfessional(actor);
         Appointment appointment = appointments.findAccessibleById(appointmentId, actor.id())
@@ -138,7 +138,7 @@ public class AppointmentService {
     }
 
     @Transactional
-    public void cancel(AuthenticatedUser actor, UUID appointmentId) {
+    public void cancel(ActorIdentity actor, UUID appointmentId) {
         accessPolicy.requireProfessional(actor);
         Appointment appointment = appointments.findAccessibleById(appointmentId, actor.id())
                 .orElseThrow(this::notFound);
@@ -152,7 +152,7 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AppointmentResponse> interval(AuthenticatedUser actor, LocalDate fromDate, LocalDate toDate,
+    public Page<AppointmentResponse> interval(ActorIdentity actor, LocalDate fromDate, LocalDate toDate,
                                                boolean includeCancelled, int page, int size) {
         accessPolicy.requireProfessional(actor);
         validateQuery(fromDate, toDate, page, size);
@@ -161,7 +161,7 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AppointmentResponse> daily(AuthenticatedUser actor, LocalDate date,
+    public Page<AppointmentResponse> daily(ActorIdentity actor, LocalDate date,
                                             boolean includeCancelled, int page, int size) {
         accessPolicy.requireProfessional(actor);
         if (date == null) {
@@ -172,7 +172,7 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AppointmentResponse> weekly(AuthenticatedUser actor, LocalDate weekOf,
+    public Page<AppointmentResponse> weekly(ActorIdentity actor, LocalDate weekOf,
                                              boolean includeCancelled, int page, int size) {
         accessPolicy.requireProfessional(actor);
         if (weekOf == null) {
@@ -185,7 +185,7 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AppointmentResponse> upcoming(AuthenticatedUser actor, int days, int page, int size) {
+    public Page<AppointmentResponse> upcoming(ActorIdentity actor, int days, int page, int size) {
         accessPolicy.requireProfessional(actor);
         validatePage(page, size);
         if (days < 1 || days > MAX_INTERVAL_DAYS) {
@@ -204,7 +204,7 @@ public class AppointmentService {
                 calendar.zoneId().getId(), request.location(), request.observations(), now);
     }
 
-    private Page<AppointmentResponse> query(AuthenticatedUser actor, Instant from, Instant to,
+    private Page<AppointmentResponse> query(ActorIdentity actor, Instant from, Instant to,
                                              boolean includeCancelled, int page, int size) {
         return appointments.findAccessibleInInterval(actor.id(), from, to, includeCancelled,
                 pageRequest(page, size)).map(mapper::toResponse);

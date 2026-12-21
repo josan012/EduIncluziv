@@ -8,9 +8,21 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import javax.sql.DataSource;
+import md.eduincluziv.auth.domain.AuthTokenPurpose;
+import md.eduincluziv.auth.entity.AuthActionToken;
+import md.eduincluziv.auth.entity.MfaCredential;
+import md.eduincluziv.auth.entity.MfaRecoveryCode;
+import md.eduincluziv.auth.repository.AuthActionTokenRepository;
+import md.eduincluziv.auth.repository.MfaCredentialRepository;
+import md.eduincluziv.auth.repository.MfaRecoveryCodeRepository;
+import md.eduincluziv.user.api.AccountAuthenticationOperations;
+import md.eduincluziv.user.entity.UserAccount;
+import md.eduincluziv.user.repository.UserAccountRepository;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.junit.jupiter.api.Test;
@@ -19,6 +31,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -39,6 +53,24 @@ class PostgresFlywayIntegrationTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @Autowired
+    private UserAccountRepository users;
+
+    @Autowired
+    private AuthActionTokenRepository actionTokens;
+
+    @Autowired
+    private MfaCredentialRepository mfaCredentials;
+
+    @Autowired
+    private MfaRecoveryCodeRepository recoveryCodes;
+
+    @Autowired
+    private AccountAuthenticationOperations accountAuthentication;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @DynamicPropertySource
     static void configureIsolatedDatabase(DynamicPropertyRegistry registry) {
@@ -80,6 +112,11 @@ class PostgresFlywayIntegrationTest {
             assertThat(tableExists(connection, "spring_session")).isTrue();
 
             assertThat(columnExists(connection, "mfa_credentials", "last_used_totp_step")).isTrue();
+            assertAuthUserReference(connection, "auth_action_tokens", "auth_action_tokens_user_id_fkey");
+            assertAuthUserReference(connection, "mfa_credentials", "mfa_credentials_user_id_fkey");
+            assertAuthUserReference(connection, "mfa_recovery_codes", "mfa_recovery_codes_user_id_fkey");
+            assertThat(constraintDefinition(connection, "mfa_credentials", "mfa_credentials_user_id_key"))
+                    .contains("UNIQUE (user_id)");
             assertThat(columnExists(connection, "documents", "scan_status")).isTrue();
             assertThat(columnExists(connection, "blog_attachments", "media_type")).isTrue();
             assertThat(columnExists(connection, "reports", "academic_year")).isTrue();
@@ -100,6 +137,59 @@ class PostgresFlywayIntegrationTest {
 
             verifyAuditOutcomeConstraint(connection);
         }
+    }
+
+    @Test
+    void authOwnedEntitiesPersistAndQueryStableUserIdentifiersThroughPostgres() {
+        Instant now = Instant.parse("2026-12-01T12:00:00Z");
+        UserAccount user = users.saveAndFlush(UserAccount.initialAdministrator(
+                "e2-" + UUID.randomUUID() + "@example.org", "fictional-password-hash", "Test Administrator", now));
+        UUID userId = user.getId();
+        AuthActionToken token = actionTokens.saveAndFlush(new AuthActionToken(userId, "e".repeat(64),
+                AuthTokenPurpose.EMAIL_VERIFICATION, now.plusSeconds(600), now));
+        MfaCredential credential = mfaCredentials.saveAndFlush(new MfaCredential(userId, "test-ciphertext", now));
+        MfaRecoveryCode recoveryCode = recoveryCodes.saveAndFlush(new MfaRecoveryCode(userId, "f".repeat(64), now));
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            assertThat(actionTokens.findUsable("e".repeat(64), AuthTokenPurpose.EMAIL_VERIFICATION, now)
+                    .orElseThrow().getUserId()).isEqualTo(userId);
+            assertThat(mfaCredentials.findForUpdateByUserId(userId).orElseThrow().getUserId())
+                    .isEqualTo(userId);
+            assertThat(recoveryCodes.findAllByUserIdAndUsedAtIsNull(userId))
+                    .extracting(MfaRecoveryCode::getId).containsExactly(recoveryCode.getId());
+        });
+        assertThat(token.getUserId()).isEqualTo(userId);
+    }
+
+    @Test
+    void authForeignKeysRejectUnknownUserIdentifiers() {
+        Instant now = Instant.parse("2026-12-01T12:00:00Z");
+
+        assertThatThrownBy(() -> actionTokens.saveAndFlush(new AuthActionToken(UUID.randomUUID(), "d".repeat(64),
+                AuthTokenPurpose.EMAIL_VERIFICATION, now.plusSeconds(600), now)))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void authAndUserCredentialChangesRollBackTogether() {
+        Instant now = Instant.parse("2026-12-01T12:00:00Z");
+        UserAccount user = users.saveAndFlush(UserAccount.initialAdministrator(
+                "rollback-" + UUID.randomUUID() + "@example.org", "original-test-hash", "Rollback Test", now));
+        String tokenHash = "c".repeat(64);
+        AuthActionToken token = actionTokens.saveAndFlush(new AuthActionToken(user.getId(), tokenHash,
+                AuthTokenPurpose.PASSWORD_RESET, now.plusSeconds(600), now));
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+
+        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+            accountAuthentication.completePasswordRecovery(user.getId(), "new-fictional-password");
+            actionTokens.findUsable(tokenHash, AuthTokenPurpose.PASSWORD_RESET, now).orElseThrow()
+                    .consume(now);
+            throw new IllegalStateException("force rollback after both owner writes");
+        })).isInstanceOf(IllegalStateException.class)
+                .hasMessage("force rollback after both owner writes");
+
+        assertThat(users.findById(user.getId()).orElseThrow().getPasswordHash()).isEqualTo("original-test-hash");
+        assertThat(actionTokens.findById(token.getId()).orElseThrow().getConsumedAt()).isNull();
     }
 
     private static boolean tableExists(Connection connection, String tableName) throws SQLException {
@@ -124,6 +214,44 @@ class PostgresFlywayIntegrationTest {
             statement.setString(2, columnName);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() && resultSet.getBoolean(1);
+            }
+        }
+    }
+
+    private static void assertAuthUserReference(Connection connection, String tableName, String constraintName)
+            throws SQLException {
+        assertThat(columnType(connection, tableName, "user_id")).isEqualTo("uuid");
+        assertThat(columnNullable(connection, tableName, "user_id")).isFalse();
+        assertThat(constraintDefinition(connection, tableName, constraintName))
+                .contains("FOREIGN KEY (user_id)", "REFERENCES user_accounts(id)");
+    }
+
+    private static String columnType(Connection connection, String tableName, String columnName)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT data_type FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = ? AND column_name = ?
+                """)) {
+            statement.setString(1, tableName);
+            statement.setString(2, columnName);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertThat(resultSet.next()).isTrue();
+                return resultSet.getString(1);
+            }
+        }
+    }
+
+    private static boolean columnNullable(Connection connection, String tableName, String columnName)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT is_nullable = 'YES' FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = ? AND column_name = ?
+                """)) {
+            statement.setString(1, tableName);
+            statement.setString(2, columnName);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertThat(resultSet.next()).isTrue();
+                return resultSet.getBoolean(1);
             }
         }
     }

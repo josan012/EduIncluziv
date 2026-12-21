@@ -11,7 +11,7 @@ import md.eduincluziv.document.dto.DocumentMetadataResponse;
 import md.eduincluziv.document.service.DocumentService;
 import md.eduincluziv.educationplan.dto.EducationPlanResponse;
 import md.eduincluziv.educationplan.service.EducationPlanService;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.session.dto.ProfessionalSessionResponse;
 import md.eduincluziv.session.service.ProfessionalSessionService;
 import md.eduincluziv.student.dto.StudentResponse;
@@ -43,7 +43,7 @@ public final class StudentDossierFacade {
         this.documents = documents;
     }
 
-    public StudentDossierResponse get(AuthenticatedUser actor, java.util.UUID studentId, int page) {
+    public StudentDossierResponse get(ActorIdentity actor, java.util.UUID studentId, int page) {
         if (page < 0) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "Pagination values are invalid.");
         StudentResponse student = students.findById(actor, studentId);
         DossierSection<AssessmentResponse> assessmentSection = section(

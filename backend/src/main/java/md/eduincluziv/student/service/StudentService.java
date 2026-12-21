@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.domain.StudentStatus;
 import md.eduincluziv.student.dto.CreateStudentRequest;
 import md.eduincluziv.student.dto.StudentAssignmentRequest;
@@ -57,16 +57,16 @@ public class StudentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<StudentResponse> findAssigned(AuthenticatedUser actor, String query, StudentStatus status,
+    public Page<StudentResponse> findAssigned(ActorIdentity actor, String query, StudentStatus status,
                                                UUID classId, boolean includeArchived, int page, int size) {
         return findAssigned(actor, query, status, classId, false, includeArchived, page, size);
     }
 
     @Transactional(readOnly = true)
-    public Page<StudentResponse> findAssigned(AuthenticatedUser actor, String query, StudentStatus status,
+    public Page<StudentResponse> findAssigned(ActorIdentity actor, String query, StudentStatus status,
                                                UUID classId, boolean assignedOnly, boolean includeArchived,
                                                int page, int size) {
-        accessPolicy.requireProfessional(actor);
+        Role currentRole = accessPolicy.requireProfessional(actor);
         if (query != null && query.length() > 100) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STUDENT_QUERY", "The search query is too long.");
         }
@@ -75,10 +75,10 @@ public class StudentService {
         }
         String normalizedQuery = query == null || query.isBlank()
                 ? null : "%" + escapeLikePattern(query.trim().toLowerCase(java.util.Locale.ROOT)) + "%";
-        StudentStatus effectiveStatus = actor.role() == Role.PSYCHOLOGIST ? status : StudentStatus.CES;
+        StudentStatus effectiveStatus = currentRole == Role.PSYCHOLOGIST ? status : StudentStatus.CES;
         PageRequest pageRequest = PageRequest.of(page, size,
                 Sort.by(Sort.Direction.ASC, "lastName").and(Sort.by("firstName")));
-        if (actor.role() == Role.PSYCHOLOGIST && !assignedOnly) {
+        if (currentRole == Role.PSYCHOLOGIST && !assignedOnly) {
             Page<Student> result = students.findAllVisibleStudents(normalizedQuery, effectiveStatus, classId,
                     includeArchived, pageRequest);
             Set<UUID> pageStudentIds = result.getContent().stream().map(Student::getId)
@@ -95,14 +95,14 @@ public class StudentService {
     }
 
     @Transactional(readOnly = true)
-    public StudentResponse findById(AuthenticatedUser actor, UUID studentId) {
+    public StudentResponse findById(ActorIdentity actor, UUID studentId) {
         accessPolicy.requireStudentAssignment(actor, studentId);
         Student student = students.findById(studentId).orElseThrow(this::studentNotFound);
         return toResponse(student);
     }
 
     @Transactional
-    public StudentResponse create(AuthenticatedUser actor, CreateStudentRequest request) {
+    public StudentResponse create(ActorIdentity actor, CreateStudentRequest request) {
         accessPolicy.requireProfessional(actor);
         String registrationCode = Student.normalizeRegistrationCode(request.registrationCode());
         if (students.existsByRegistrationCodeIgnoreCase(registrationCode)) {
@@ -124,7 +124,7 @@ public class StudentService {
     }
 
     @Transactional
-    public StudentResponse update(AuthenticatedUser actor, UUID studentId, UpdateStudentRequest request) {
+    public StudentResponse update(ActorIdentity actor, UUID studentId, UpdateStudentRequest request) {
         accessPolicy.requireStudentAssignment(actor, studentId);
         Student student = students.findById(studentId).orElseThrow(this::studentNotFound);
         if (student.getArchivedAt() != null) {
@@ -142,7 +142,7 @@ public class StudentService {
     }
 
     @Transactional
-    public StudentResponse archive(AuthenticatedUser actor, UUID studentId) {
+    public StudentResponse archive(ActorIdentity actor, UUID studentId) {
         accessPolicy.requireStudentAssignment(actor, studentId);
         Student student = students.findById(studentId).orElseThrow(this::studentNotFound);
         try {
@@ -155,7 +155,7 @@ public class StudentService {
     }
 
     @Transactional(readOnly = true)
-    public List<StudentAssignmentResponse> assignmentHistory(AuthenticatedUser actor, UUID studentId) {
+    public List<StudentAssignmentResponse> assignmentHistory(ActorIdentity actor, UUID studentId) {
         accessPolicy.requireAdministrator(actor);
         if (!students.existsById(studentId)) {
             throw studentNotFound();
@@ -164,7 +164,7 @@ public class StudentService {
     }
 
     @Transactional
-    public StudentAssignmentResponse assignSpecialist(AuthenticatedUser actor, UUID studentId,
+    public StudentAssignmentResponse assignSpecialist(ActorIdentity actor, UUID studentId,
                                                        StudentAssignmentRequest request) {
         accessPolicy.requireAdministrator(actor);
         Student student = students.findByIdAndArchivedAtIsNull(studentId).orElseThrow(this::studentNotFound);
@@ -186,7 +186,7 @@ public class StudentService {
     }
 
     @Transactional
-    public void revokeAssignment(AuthenticatedUser actor, UUID studentId, UUID assignmentId) {
+    public void revokeAssignment(ActorIdentity actor, UUID studentId, UUID assignmentId) {
         accessPolicy.requireAdministrator(actor);
         StudentSpecialistAssignment assignment = assignments.findActiveByIds(studentId, assignmentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ASSIGNMENT_NOT_FOUND",

@@ -1,9 +1,9 @@
 package md.eduincluziv.report.factory;
 
 import md.eduincluziv.report.domain.ReportType;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.assessment.repository.AssessmentRepository;
 import md.eduincluziv.session.repository.ProfessionalSessionRepository;
-import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.user.api.Role;
 
 abstract class AbstractSpecialistModuleFactory implements SpecialistModuleFactory {
@@ -29,12 +29,12 @@ abstract class AbstractSpecialistModuleFactory implements SpecialistModuleFactor
         return new ReportIdentityPolicy() {
             @Override public ReportType reportType() { return reportType; }
             @Override public String title() { return title; }
-            @Override public void authorize(AuthenticatedUser actor, ReportType requestedType) {
+            @Override public void authorize(ActorIdentity actor, Role currentRole, ReportType requestedType) {
                 if (reportType == ReportType.INSTITUTIONAL)
                     throw new md.eduincluziv.common.exception.ApiException(org.springframework.http.HttpStatus.FORBIDDEN,
                             "INSTITUTIONAL_REPORT_POLICY_UNCONFIGURED",
                             "Institutional reporting is unavailable until an aggregation policy is approved.");
-                if (requestedType != reportType || actor == null || actor.role() != requiredRole)
+                if (requestedType != reportType || actor == null || currentRole != requiredRole)
                     throw new md.eduincluziv.common.exception.ApiException(org.springframework.http.HttpStatus.FORBIDDEN,
                             "REPORT_TYPE_FORBIDDEN", "The requested report type is not available to this account.");
             }

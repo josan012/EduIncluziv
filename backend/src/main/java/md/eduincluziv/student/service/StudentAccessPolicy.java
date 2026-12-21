@@ -4,7 +4,7 @@ import java.util.Set;
 import java.util.Collection;
 import java.util.UUID;
 import md.eduincluziv.common.exception.ApiException;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.repository.StudentSpecialistAssignmentRepository;
 import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.api.UserAccessQuery;
@@ -25,37 +25,27 @@ public class StudentAccessPolicy {
         this.users = users;
     }
 
-    public Role requireProfessional(AuthenticatedUser actor) {
-        Role actualRole = users.requireActiveRole(actor.id(), PROFESSIONAL_ROLES);
-        if (actualRole != actor.role()) {
-            throw accessDenied();
-        }
-        return actualRole;
+    public Role requireProfessional(ActorIdentity actor) {
+        return users.requireActiveRole(actor.id(), PROFESSIONAL_ROLES);
     }
 
-    public void requireAdministrator(AuthenticatedUser actor) {
-        Role actualRole = users.requireActiveRole(actor.id(), Set.of(Role.ADMIN));
-        if (actualRole != actor.role()) {
-            throw accessDenied();
-        }
+    public void requireAdministrator(ActorIdentity actor) {
+        users.requireActiveRole(actor.id(), Set.of(Role.ADMIN));
     }
 
-    public void requireClassReader(AuthenticatedUser actor) {
-        Role actualRole = users.requireActiveRole(actor.id(),
+    public void requireClassReader(ActorIdentity actor) {
+        users.requireActiveRole(actor.id(),
                 Set.of(Role.ADMIN, Role.PSYCHOLOGIST, Role.PSYCHOPEDAGOGUE, Role.SUPPORT_TEACHER));
-        if (actualRole != actor.role()) {
-            throw accessDenied();
-        }
     }
 
-    public void requireStudentAssignment(AuthenticatedUser actor, UUID studentId) {
+    public void requireStudentAssignment(ActorIdentity actor, UUID studentId) {
         requireProfessional(actor);
         if (!assignments.hasActiveAssignment(studentId, actor.id())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "STUDENT_NOT_FOUND", "The requested student was not found.");
         }
     }
 
-    public void requireStudentAssignments(AuthenticatedUser actor, Collection<UUID> studentIds) {
+    public void requireStudentAssignments(ActorIdentity actor, Collection<UUID> studentIds) {
         requireProfessional(actor);
         requireValidStudentScope(studentIds);
         Set<UUID> uniqueStudentIds = Set.copyOf(studentIds);
@@ -69,7 +59,7 @@ public class StudentAccessPolicy {
      * student for a new session and may continue managing their own sessions after assignment
      * changes. Reading another specialist's session still requires current assignments.
      */
-    public void requireSessionStudentScope(AuthenticatedUser actor, Collection<UUID> studentIds,
+    public void requireSessionStudentScope(ActorIdentity actor, Collection<UUID> studentIds,
                                            UUID responsibleSpecialistId) {
         Role role = requireProfessional(actor);
         requireValidStudentScope(studentIds);

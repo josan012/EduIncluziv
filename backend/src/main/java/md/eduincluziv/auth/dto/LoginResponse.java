@@ -1,6 +1,6 @@
 package md.eduincluziv.auth.dto;
 
-import md.eduincluziv.user.dto.UserResponse;
+import md.eduincluziv.user.api.UserResponse;
 
 public record LoginResponse(boolean mfaRequired, UserResponse user) {
     public static LoginResponse mfaChallenge() { return new LoginResponse(true, null); }

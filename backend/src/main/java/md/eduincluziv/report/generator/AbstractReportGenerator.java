@@ -13,6 +13,7 @@ import md.eduincluziv.report.domain.ReportSection;
 import md.eduincluziv.report.domain.ReportStatistics;
 import md.eduincluziv.report.domain.ReportStudentIdentity;
 import md.eduincluziv.report.factory.ReportModuleBundle;
+import md.eduincluziv.user.api.Role;
 
 public abstract class AbstractReportGenerator {
     private final ReportModuleBundle modules;
@@ -21,7 +22,7 @@ public abstract class AbstractReportGenerator {
     /** Fixed workflow: validate → authorize → collect → calculate → build. */
     public final ReportData generate(ReportDataContext context) {
         validate(context);
-        modules.policy().authorize(context.actor(), context.type());
+        modules.policy().authorize(context.actor(), context.currentRole(), context.type());
         var statistics = modules.statistics().calculate(context.actor().id(), context.studentId(), context.interval());
         ReportDataBuilder builder = new ReportDataBuilder().title(modules.policy().title())
                 .type(context.type()).period(context.period()).interval(context.interval())
@@ -32,7 +33,7 @@ public abstract class AbstractReportGenerator {
     }
 
     /** Fixed aggregate workflow: validate scope → authorize role → calculate → build. */
-    public final ReportData generateAggregate(md.eduincluziv.security.AuthenticatedUser actor,
+    public final ReportData generateAggregate(md.eduincluziv.common.security.ActorIdentity actor, Role currentRole,
                                               ReportPeriod period, ReportInterval interval,
                                               List<ReportStudentIdentity> students,
                                               boolean allActiveStudents) {
@@ -42,7 +43,7 @@ public abstract class AbstractReportGenerator {
             throw new IllegalArgumentException("Aggregate report scope is incomplete or invalid.");
         }
         var type = modules.reportType();
-        modules.policy().authorize(actor, type);
+        modules.policy().authorize(actor, currentRole, type);
         List<UUID> studentIds = students.stream().map(ReportStudentIdentity::id).toList();
         Map<UUID, ReportStatistics> statisticsByStudent =
                 modules.statistics().calculateForStudents(studentIds, interval);
@@ -54,7 +55,7 @@ public abstract class AbstractReportGenerator {
         ReportStatistics totals = values.stream().reduce(new ReportStatistics(0, 0),
                 (total, item) -> new ReportStatistics(total.assessmentCount() + item.assessmentCount(),
                         total.professionalSessionCount() + item.professionalSessionCount()));
-        ReportDataContext context = new ReportDataContext(actor, null, type, period, interval);
+        ReportDataContext context = new ReportDataContext(actor, currentRole, null, type, period, interval);
         ReportDataBuilder builder = new ReportDataBuilder()
                 .title(modules.policy().title() + (allActiveStudents ? " — all active students" : " — selected students"))
                 .type(type).period(period).interval(interval).statistics(totals);

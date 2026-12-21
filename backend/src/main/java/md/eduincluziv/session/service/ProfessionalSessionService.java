@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.session.domain.SessionType;
 import md.eduincluziv.session.dto.ProfessionalSessionRequest;
 import md.eduincluziv.session.dto.ProfessionalSessionResponse;
@@ -65,7 +65,7 @@ public class ProfessionalSessionService {
     }
 
     @Transactional
-    public ProfessionalSessionResponse create(AuthenticatedUser actor, ProfessionalSessionRequest request) {
+    public ProfessionalSessionResponse create(ActorIdentity actor, ProfessionalSessionRequest request) {
         validateRequest(actor, request.sessionType(), request.durationMinutes(), request.participantIds());
         List<Student> authorizedStudents = loadAuthorizedStudents(request.participantIds());
         ProfessionalSession session = sessions.saveAndFlush(new ProfessionalSession(actor.id(), request.sessionType(),
@@ -80,7 +80,7 @@ public class ProfessionalSessionService {
     }
 
     @Transactional(readOnly = true)
-    public ProfessionalSessionResponse get(AuthenticatedUser actor, UUID sessionId) {
+    public ProfessionalSessionResponse get(ActorIdentity actor, UUID sessionId) {
         accessPolicy.requireProfessional(actor);
         ProfessionalSession session = sessions.findByIdAndArchivedAtIsNull(sessionId).orElseThrow(this::sessionNotFound);
         List<SessionParticipantReference> studentReferences = participants.findReferencesBySessionId(sessionId);
@@ -91,7 +91,7 @@ public class ProfessionalSessionService {
     }
 
     @Transactional
-    public ProfessionalSessionResponse update(AuthenticatedUser actor, UUID sessionId,
+    public ProfessionalSessionResponse update(ActorIdentity actor, UUID sessionId,
                                                UpdateProfessionalSessionRequest request) {
         accessPolicy.requireProfessional(actor);
         getOwnedSession(actor, sessionId);
@@ -115,7 +115,7 @@ public class ProfessionalSessionService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ProfessionalSessionResponse> findOwned(AuthenticatedUser actor, LocalDate fromDate,
+    public Page<ProfessionalSessionResponse> findOwned(ActorIdentity actor, LocalDate fromDate,
                                                         LocalDate toDate, md.eduincluziv.session.domain.ActivityType activityType,
                                                         int page, int size) {
         Role role = accessPolicy.requireProfessional(actor);
@@ -128,7 +128,7 @@ public class ProfessionalSessionService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ProfessionalSessionResponse> findStudentHistory(AuthenticatedUser actor, UUID studentId,
+    public Page<ProfessionalSessionResponse> findStudentHistory(ActorIdentity actor, UUID studentId,
                                                                  int page, int size) {
         accessPolicy.requireStudentAssignment(actor, studentId);
         validateFilters(null, null, page, size);
@@ -139,7 +139,7 @@ public class ProfessionalSessionService {
     }
 
     @Transactional
-    public void archive(AuthenticatedUser actor, UUID sessionId) {
+    public void archive(ActorIdentity actor, UUID sessionId) {
         accessPolicy.requireProfessional(actor);
         ProfessionalSession session = getOwnedSession(actor, sessionId);
         accessPolicy.requireSessionStudentScope(actor, participants.findStudentIdsBySessionId(sessionId), actor.id());
@@ -152,7 +152,7 @@ public class ProfessionalSessionService {
     }
 
     @Transactional(readOnly = true)
-    public SessionStatisticsResponse statistics(AuthenticatedUser actor, LocalDate fromDate,
+    public SessionStatisticsResponse statistics(ActorIdentity actor, LocalDate fromDate,
                                                  LocalDate toDate, md.eduincluziv.session.domain.ActivityType activityType) {
         Role role = accessPolicy.requireProfessional(actor);
         validateDateRange(fromDate, toDate);
@@ -170,7 +170,7 @@ public class ProfessionalSessionService {
                 uniqueParticipants, associations, average);
     }
 
-    private void validateRequest(AuthenticatedUser actor, SessionType sessionType,
+    private void validateRequest(ActorIdentity actor, SessionType sessionType,
                                  int durationMinutes, List<UUID> participantIds) {
         validator.validate(sessionType, durationMinutes, participantIds);
         accessPolicy.requireSessionStudentScope(actor, participantIds, null);
@@ -184,7 +184,7 @@ public class ProfessionalSessionService {
         return result;
     }
 
-    private ProfessionalSession getOwnedSession(AuthenticatedUser actor, UUID sessionId) {
+    private ProfessionalSession getOwnedSession(ActorIdentity actor, UUID sessionId) {
         return sessions.findByIdAndResponsibleSpecialistIdAndArchivedAtIsNull(sessionId, actor.id())
                 .orElseThrow(this::sessionNotFound);
     }

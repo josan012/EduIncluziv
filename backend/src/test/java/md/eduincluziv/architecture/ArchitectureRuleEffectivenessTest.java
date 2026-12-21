@@ -43,7 +43,7 @@ import md.eduincluziv.student.service.IllegalSharedCommonDependencyFixture;
 import md.eduincluziv.student.service.IllegalAnnotatedServicePrincipalFixture;
 import md.eduincluziv.user.api.UserAccessQuery;
 import md.eduincluziv.user.api.Role;
-import md.eduincluziv.user.domain.AccountStatus;
+import md.eduincluziv.user.api.AccountStatus;
 import md.eduincluziv.user.entity.UserAccount;
 import md.eduincluziv.user.repository.UserAccountRepository;
 import md.eduincluziv.user.service.UserAdministrationService;
@@ -51,6 +51,9 @@ import md.eduincluziv.user.service.UserConfigCycleFixture;
 import md.eduincluziv.user.service.UserSecurityCycleFixture;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.security.SecurityUnapprovedOwnerApiFixture;
+import md.eduincluziv.security.UnapprovedAuthApiDependencyFixture;
+import md.eduincluziv.security.SessionRevocationService;
+import md.eduincluziv.config.InitialAdminBootstrap;
 import md.eduincluziv.common.logging.RequestCorrelationFilter;
 import md.eduincluziv.user.event.UserRoleChangedEvent;
 
@@ -174,7 +177,9 @@ class ArchitectureRuleEffectivenessTest {
     void arch09RejectsBusinessServicesDependingOnSecurityInternals() {
         List<ArchitectureViolation> violations = analyze(
                 DocumentService.class, IllegalAnnotatedServicePrincipalFixture.class, AuthenticatedUser.class);
-        assertViolation(violations, "ARCH-09", DocumentService.class.getName(), AuthenticatedUser.class.getName());
+        assertThat(violations).noneMatch(violation -> violation.ruleId().equals("ARCH-09")
+                && violation.source().equals(DocumentService.class.getName())
+                && violation.target().equals(AuthenticatedUser.class.getName()));
         assertViolation(violations, "ARCH-09", IllegalAnnotatedServicePrincipalFixture.class.getName(),
                 AuthenticatedUser.class.getName());
     }
@@ -203,6 +208,31 @@ class ArchitectureRuleEffectivenessTest {
                 IllegalSharedCommonDependencyFixture.class, RequestCorrelationFilter.class);
         assertViolation(businessCommon, "ARCH-09", IllegalSharedCommonDependencyFixture.class.getName(),
                 RequestCorrelationFilter.class.getName());
+
+        List<ArchitectureViolation> unapprovedAuthApi = analyze(
+                UnapprovedAuthApiDependencyFixture.class,
+                md.eduincluziv.auth.api.UnapprovedAuthApiFixture.class);
+        assertViolation(unapprovedAuthApi, "ARCH-09", UnapprovedAuthApiDependencyFixture.class.getName(),
+                md.eduincluziv.auth.api.UnapprovedAuthApiFixture.class.getName());
+    }
+
+    @Test
+    void arch09AllowsOnlyTheNamedBootstrapAuthenticationAndSessionContracts() {
+        List<ArchitectureViolation> violations = analyze(
+                AuthenticationConfiguration.class,
+                InitialAdminBootstrap.class,
+                SessionRevocationService.class,
+                md.eduincluziv.user.api.AccountAuthenticationOperations.class,
+                md.eduincluziv.user.api.AccountStatus.class,
+                md.eduincluziv.user.api.AdministratorBootstrapOperations.class,
+                md.eduincluziv.user.api.UserResponse.class,
+                md.eduincluziv.user.api.Role.class,
+                md.eduincluziv.common.security.SessionManagementOperations.class,
+                md.eduincluziv.common.security.SessionSummary.class);
+        assertThat(violations).noneMatch(violation -> violation.ruleId().equals("ARCH-09")
+                && (violation.source().equals(AuthenticationConfiguration.class.getName())
+                || violation.source().equals(InitialAdminBootstrap.class.getName())
+                || violation.source().equals(SessionRevocationService.class.getName())));
     }
 
     @Test
@@ -244,17 +274,24 @@ class ArchitectureRuleEffectivenessTest {
     }
 
     @Test
-    void publicApiChecksAcceptTheRoleContractAndRejectOtherInternalDomainValues() {
-        JavaClasses classes = new ClassFileImporter().importClasses(UserAccessQuery.class, Role.class);
+    void publicApiChecksAcceptUserAuthenticationContractsWithoutPersistenceTypes() {
+        JavaClasses classes = new ClassFileImporter().importClasses(
+                UserAccessQuery.class,
+                md.eduincluziv.user.api.AccountStatus.class,
+                md.eduincluziv.user.api.AccountAuthenticationOperations.class,
+                md.eduincluziv.user.api.AdministratorBootstrapOperations.class,
+                md.eduincluziv.user.api.CreateUserRequest.class,
+                md.eduincluziv.user.api.UserResponse.class,
+                Role.class);
         assertThat(PublicApiBoundaryScanner.scan(classes)).isEmpty();
 
         JavaClasses internalClasses = new ClassFileImporter().importClasses(
-                md.eduincluziv.user.api.IllegalUserDomainApiFixture.class, AccountStatus.class);
+                md.eduincluziv.user.api.IllegalUserDomainApiFixture.class, UserAccount.class);
         assertThat(PublicApiBoundaryScanner.scan(internalClasses)).anySatisfy(violation -> {
-            assertThat(violation.ruleId()).isEqualTo("ARCH-04");
+            assertThat(violation.ruleId()).isEqualTo("ARCH-03");
             assertThat(violation.source())
                     .isEqualTo(md.eduincluziv.user.api.IllegalUserDomainApiFixture.class.getName());
-            assertThat(violation.target()).isEqualTo(AccountStatus.class.getName());
+            assertThat(violation.target()).isEqualTo(UserAccount.class.getName());
         });
     }
 
@@ -357,11 +394,8 @@ class ArchitectureRuleEffectivenessTest {
             String ruleId,
             String source,
             String target) {
-        assertThat(violations).anySatisfy(violation -> {
-            assertThat(violation.ruleId()).isEqualTo(ruleId);
-            assertThat(violation.source()).isEqualTo(source);
-            assertThat(violation.target()).isEqualTo(target);
-        });
+        assertThat(violations).anyMatch(violation -> violation.ruleId().equals(ruleId)
+                && violation.source().equals(source) && violation.target().equals(target));
     }
 
     private static ArchitectureViolation sampleViolation(String ruleId, String source, String target) {

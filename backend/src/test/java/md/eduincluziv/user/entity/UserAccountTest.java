@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.time.Instant;
-import md.eduincluziv.user.domain.AccountStatus;
+import md.eduincluziv.user.api.AccountStatus;
 import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
 

@@ -2,7 +2,7 @@ package md.eduincluziv.user.command;
 
 import java.util.UUID;
 import md.eduincluziv.common.security.ActorIdentity;
-import md.eduincluziv.user.dto.UserResponse;
+import md.eduincluziv.user.api.UserResponse;
 import md.eduincluziv.user.service.UserAdministrationService;
 
 public record ReactivateUserCommand(UUID targetId,

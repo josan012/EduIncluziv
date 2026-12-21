@@ -1,6 +1,6 @@
 package md.eduincluziv.notification.event;
 
-import md.eduincluziv.notification.EmailGateway;
+import md.eduincluziv.common.email.EmailGateway;
 import md.eduincluziv.user.event.UserReactivatedEvent;
 import md.eduincluziv.user.event.UserRoleChangedEvent;
 import md.eduincluziv.user.event.UserSuspendedEvent;

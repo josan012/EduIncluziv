@@ -34,7 +34,7 @@ import md.eduincluziv.educationplan.repository.EducationPlanRepository;
 import md.eduincluziv.educationplan.repository.ObjectiveRepository;
 import md.eduincluziv.educationplan.repository.ProgressEntryRepository;
 import md.eduincluziv.educationplan.validator.EducationPlanValidator;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.entity.Student;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.service.StudentAccessPolicy;
@@ -85,7 +85,7 @@ public class EducationPlanService {
     }
 
     @Transactional
-    public EducationPlanResponse create(AuthenticatedUser actor, CreateEducationPlanRequest request) {
+    public EducationPlanResponse create(ActorIdentity actor, CreateEducationPlanRequest request) {
         accessPolicy.requireStudentAssignment(actor, request.studentId());
         validator.validate(request.academicYear(), request.startDate(), request.endDate());
         Student student = students.findByIdAndArchivedAtIsNull(request.studentId()).orElseThrow(this::notFound);
@@ -98,13 +98,13 @@ public class EducationPlanService {
     }
 
     @Transactional(readOnly = true)
-    public EducationPlanResponse get(AuthenticatedUser actor, UUID planId) {
+    public EducationPlanResponse get(ActorIdentity actor, UUID planId) {
         accessPolicy.requireProfessional(actor);
         return plans.findAccessibleById(planId, actor.id()).map(planMapper::toResponse).orElseThrow(this::notFound);
     }
 
     @Transactional(readOnly = true)
-    public Page<EducationPlanResponse> list(AuthenticatedUser actor, UUID studentId, String academicYear,
+    public Page<EducationPlanResponse> list(ActorIdentity actor, UUID studentId, String academicYear,
                                            EducationPlanStatus status, int page, int size) {
         accessPolicy.requireProfessional(actor);
         validatePage(page, size);
@@ -121,7 +121,7 @@ public class EducationPlanService {
     }
 
     @Transactional
-    public EducationPlanResponse update(AuthenticatedUser actor, UUID planId, UpdateEducationPlanRequest request) {
+    public EducationPlanResponse update(ActorIdentity actor, UUID planId, UpdateEducationPlanRequest request) {
         EducationPlan plan = loadOwnerPlanForUpdate(actor, planId);
         requireVersion(request.version(), plan.getVersion());
         if (!new EducationPlanLifecycle(plan.getStatus(), stateResolver).allowsDraftEdits()) {
@@ -140,7 +140,7 @@ public class EducationPlanService {
     }
 
     @Transactional
-    public EducationPlanResponse transition(AuthenticatedUser actor, UUID planId, PlanTransitionRequest request) {
+    public EducationPlanResponse transition(ActorIdentity actor, UUID planId, PlanTransitionRequest request) {
         EducationPlan plan = loadOwnerPlanForUpdate(actor, planId);
         requireVersion(request.version(), plan.getVersion());
         if (request.action() == PlanTransitionAction.APPROVE
@@ -162,7 +162,7 @@ public class EducationPlanService {
     }
 
     @Transactional(readOnly = true)
-    public List<ObjectiveComponentResponse> getObjectiveTree(AuthenticatedUser actor, UUID planId) {
+    public List<ObjectiveComponentResponse> getObjectiveTree(ActorIdentity actor, UUID planId) {
         EducationPlan plan = loadReadablePlan(actor, planId);
         List<ObjectiveRecord> records = objectives.findTop501ByEducationPlanIdOrderByDisplayOrderAscIdAsc(plan.getId());
         List<PlanComponent> tree = objectiveMapper.toCompositeTree(records);
@@ -170,7 +170,7 @@ public class EducationPlanService {
     }
 
     @Transactional
-    public ObjectiveComponentResponse createObjective(AuthenticatedUser actor, UUID planId,
+    public ObjectiveComponentResponse createObjective(ActorIdentity actor, UUID planId,
                                                      CreateObjectiveRequest request) {
         EducationPlan plan = loadOwnerPlanForUpdate(actor, planId);
         if (!new EducationPlanLifecycle(plan.getStatus(), stateResolver).allowsDraftEdits()) {
@@ -191,7 +191,7 @@ public class EducationPlanService {
     }
 
     @Transactional
-    public ObjectiveComponentResponse updateObjective(AuthenticatedUser actor, UUID objectiveId,
+    public ObjectiveComponentResponse updateObjective(ActorIdentity actor, UUID objectiveId,
                                                       UpdateObjectiveRequest request) {
         accessPolicy.requireProfessional(actor);
         ObjectiveRecord reference = objectives.findById(objectiveId).orElseThrow(this::notFound);
@@ -209,7 +209,7 @@ public class EducationPlanService {
     }
 
     @Transactional
-    public ProgressEntryResponse addProgress(AuthenticatedUser actor, UUID objectiveId,
+    public ProgressEntryResponse addProgress(ActorIdentity actor, UUID objectiveId,
                                              CreateProgressEntryRequest request) {
         accessPolicy.requireProfessional(actor);
         ObjectiveRecord reference = objectives.findById(objectiveId).orElseThrow(this::notFound);
@@ -230,7 +230,7 @@ public class EducationPlanService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ProgressEntryResponse> progressHistory(AuthenticatedUser actor, UUID objectiveId,
+    public Page<ProgressEntryResponse> progressHistory(ActorIdentity actor, UUID objectiveId,
                                                        int page, int size) {
         accessPolicy.requireProfessional(actor);
         validatePage(page, size);
@@ -242,12 +242,12 @@ public class EducationPlanService {
                 .map(progressMapper::toResponse);
     }
 
-    private EducationPlan loadReadablePlan(AuthenticatedUser actor, UUID planId) {
+    private EducationPlan loadReadablePlan(ActorIdentity actor, UUID planId) {
         accessPolicy.requireProfessional(actor);
         return plans.findAccessibleById(planId, actor.id()).orElseThrow(this::notFound);
     }
 
-    private EducationPlan loadOwnerPlanForUpdate(AuthenticatedUser actor, UUID planId) {
+    private EducationPlan loadOwnerPlanForUpdate(ActorIdentity actor, UUID planId) {
         accessPolicy.requireProfessional(actor);
         return plans.findAccessibleForUpdate(planId, actor.id()).orElseThrow(this::notFound);
     }

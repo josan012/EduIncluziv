@@ -2,18 +2,22 @@ package md.eduincluziv.auth.entity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import jakarta.persistence.FetchType;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Column;
 import org.junit.jupiter.api.Test;
 
 class AuthEntityFetchMappingTest {
 
     @Test
-    void tokenAndRecoveryCodeUserReferencesAreLazy() throws NoSuchFieldException {
-        ManyToOne tokenUser = AuthActionToken.class.getDeclaredField("user").getAnnotation(ManyToOne.class);
-        ManyToOne recoveryUser = MfaRecoveryCode.class.getDeclaredField("user").getAnnotation(ManyToOne.class);
+    void authOwnedEntitiesStoreStableUserIdentifiersWithoutJpaAssociations() throws NoSuchFieldException {
+        assertUserIdColumn(AuthActionToken.class.getDeclaredField("userId"));
+        assertUserIdColumn(MfaCredential.class.getDeclaredField("userId"));
+        assertUserIdColumn(MfaRecoveryCode.class.getDeclaredField("userId"));
+    }
 
-        assertThat(tokenUser.fetch()).isEqualTo(FetchType.LAZY);
-        assertThat(recoveryUser.fetch()).isEqualTo(FetchType.LAZY);
+    private static void assertUserIdColumn(java.lang.reflect.Field field) {
+        Column column = field.getAnnotation(Column.class);
+        assertThat(field.getType()).isEqualTo(java.util.UUID.class);
+        assertThat(column.name()).isEqualTo("user_id");
+        assertThat(column.nullable()).isFalse();
     }
 }

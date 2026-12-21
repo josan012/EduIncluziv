@@ -9,7 +9,7 @@ import md.eduincluziv.notification.domain.NotificationType;
 import md.eduincluziv.notification.dto.NotificationResponse;
 import md.eduincluziv.notification.entity.Notification;
 import md.eduincluziv.notification.repository.NotificationRepository;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.api.UserAccessQuery;
 import org.springframework.data.domain.Page;
@@ -33,7 +33,7 @@ public class NotificationService {
     }
 
     @Transactional(readOnly = true)
-    public Page<NotificationResponse> list(AuthenticatedUser actor, int page, int size) {
+    public Page<NotificationResponse> list(ActorIdentity actor, int page, int size) {
         requireActive(actor);
         validatePage(page, size);
         return notifications.findAllByRecipientUserIdOrderByCreatedAtDescIdDesc(actor.id(), PageRequest.of(page, size))
@@ -41,7 +41,7 @@ public class NotificationService {
     }
 
     @Transactional
-    public NotificationResponse markRead(AuthenticatedUser actor, UUID notificationId) {
+    public NotificationResponse markRead(ActorIdentity actor, UUID notificationId) {
         requireActive(actor);
         Notification notification = notifications.findByIdAndRecipientUserId(notificationId, actor.id())
                 .orElseThrow(this::notFound);
@@ -50,13 +50,13 @@ public class NotificationService {
     }
 
     @Transactional
-    public int markAllRead(AuthenticatedUser actor) {
+    public int markAllRead(ActorIdentity actor) {
         requireActive(actor);
         return notifications.markAllRead(actor.id(), clock.instant());
     }
 
     @Transactional(readOnly = true)
-    public long unreadCount(AuthenticatedUser actor) {
+    public long unreadCount(ActorIdentity actor) {
         requireActive(actor);
         return notifications.countByRecipientUserIdAndReadAtIsNull(actor.id());
     }
@@ -68,7 +68,7 @@ public class NotificationService {
         notifications.insertIfAbsent(UUID.randomUUID(), recipientId, type.name(), title, message, eventKey, clock.instant());
     }
 
-    private void requireActive(AuthenticatedUser actor) {
+    private void requireActive(ActorIdentity actor) {
         if (actor == null) throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "Authentication is required.");
         access.requireActiveRole(actor.id(), ACTIVE_ROLES);
     }

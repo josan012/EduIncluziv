@@ -4,7 +4,7 @@ import java.time.Clock;
 import java.util.UUID;
 import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.dto.SchoolClassRequest;
 import md.eduincluziv.student.dto.SchoolClassResponse;
 import md.eduincluziv.student.entity.SchoolClass;
@@ -38,7 +38,7 @@ public class SchoolClassService {
     }
 
     @Transactional(readOnly = true)
-    public Page<SchoolClassResponse> findActive(AuthenticatedUser actor, String academicYear, int page, int size) {
+    public Page<SchoolClassResponse> findActive(ActorIdentity actor, String academicYear, int page, int size) {
         requireClassReader(actor);
         PageRequest pageable = pageRequest(page, size);
         Page<SchoolClass> result = academicYear == null || academicYear.isBlank()
@@ -48,7 +48,7 @@ public class SchoolClassService {
     }
 
     @Transactional
-    public SchoolClassResponse create(AuthenticatedUser actor, SchoolClassRequest request) {
+    public SchoolClassResponse create(ActorIdentity actor, SchoolClassRequest request) {
         requireAdministrator(actor);
         String name = request.name().trim();
         String year = request.academicYear().trim();
@@ -66,7 +66,7 @@ public class SchoolClassService {
     }
 
     @Transactional
-    public SchoolClassResponse update(AuthenticatedUser actor, UUID classId, SchoolClassRequest request) {
+    public SchoolClassResponse update(ActorIdentity actor, UUID classId, SchoolClassRequest request) {
         requireAdministrator(actor);
         SchoolClass schoolClass = getActiveClass(classId);
         String name = request.name().trim();
@@ -85,25 +85,19 @@ public class SchoolClassService {
     }
 
     @Transactional
-    public void archive(AuthenticatedUser actor, UUID classId) {
+    public void archive(ActorIdentity actor, UUID classId) {
         requireAdministrator(actor);
         SchoolClass schoolClass = getActiveClass(classId);
         schoolClass.archive(clock.instant());
         audit.record(actor.id(), "SCHOOL_CLASS_ARCHIVED", "SCHOOL_CLASS", classId, "SUCCEEDED");
     }
 
-    private void requireAdministrator(AuthenticatedUser actor) {
+    private void requireAdministrator(ActorIdentity actor) {
         users.requireActiveRole(actor.id(), java.util.Set.of(Role.ADMIN));
-        if (actor.role() != Role.ADMIN) {
-            throw accessDenied();
-        }
     }
 
-    private void requireClassReader(AuthenticatedUser actor) {
-        Role currentRole = users.requireActiveRole(actor.id(), CLASS_READER_ROLES);
-        if (currentRole != actor.role()) {
-            throw accessDenied();
-        }
+    private void requireClassReader(ActorIdentity actor) {
+        users.requireActiveRole(actor.id(), CLASS_READER_ROLES);
     }
 
     private PageRequest pageRequest(int page, int size) {

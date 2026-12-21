@@ -19,7 +19,7 @@ import md.eduincluziv.document.infrastructure.DocumentStorage;
 import md.eduincluziv.document.repository.DocumentRepository;
 import md.eduincluziv.document.validator.DocumentUploadContext;
 import md.eduincluziv.document.validator.DocumentValidationChain;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.service.StudentAccessPolicy;
 import org.slf4j.Logger;
@@ -62,7 +62,7 @@ public class DocumentService {
     }
 
     @Transactional
-    public DocumentMetadataResponse upload(AuthenticatedUser actor, UUID studentId, DocumentCategory category,
+    public DocumentMetadataResponse upload(ActorIdentity actor, UUID studentId, DocumentCategory category,
                                            MultipartFile file) {
         accessPolicy.requireProfessional(actor);
         DocumentUploadContext context = new DocumentUploadContext(actor, studentId, category, file);
@@ -90,12 +90,12 @@ public class DocumentService {
     }
 
     @Transactional(readOnly = true)
-    public DocumentMetadataResponse metadata(AuthenticatedUser actor, UUID documentId) {
+    public DocumentMetadataResponse metadata(ActorIdentity actor, UUID documentId) {
         return protectedAccess.metadata(actor, documentId);
     }
 
     @Transactional(readOnly = true)
-    public DocumentDownload download(AuthenticatedUser actor, UUID documentId) {
+    public DocumentDownload download(ActorIdentity actor, UUID documentId) {
         try {
             return protectedAccess.download(actor, documentId);
         } catch (IOException exception) {
@@ -105,7 +105,7 @@ public class DocumentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<DocumentMetadataResponse> listForStudent(AuthenticatedUser actor, UUID studentId, int page, int size) {
+    public Page<DocumentMetadataResponse> listForStudent(ActorIdentity actor, UUID studentId, int page, int size) {
         accessPolicy.requireStudentAssignment(actor, studentId);
         validatePage(page, size);
         audit.recordSensitiveAccess(actor.id(), "DOCUMENT_LIST_READ", "STUDENT", studentId, "SUCCEEDED");
@@ -117,7 +117,7 @@ public class DocumentService {
     }
 
     @Transactional
-    public void archive(AuthenticatedUser actor, UUID documentId) {
+    public void archive(ActorIdentity actor, UUID documentId) {
         protectedAccess.authorize(actor, documentId);
         DocumentRecord document = documents.findById(documentId).orElseThrow(this::notFound);
         if (!document.getUploadedByUserId().equals(actor.id())) {
@@ -133,7 +133,7 @@ public class DocumentService {
     }
 
     @Transactional
-    public DocumentMetadataResponse manuallyRelease(AuthenticatedUser actor, UUID documentId) {
+    public DocumentMetadataResponse manuallyRelease(ActorIdentity actor, UUID documentId) {
         protectedAccess.authorize(actor, documentId);
         DocumentRecord document = documents.findById(documentId).orElseThrow(this::notFound);
         if (!document.getUploadedByUserId().equals(actor.id())) {

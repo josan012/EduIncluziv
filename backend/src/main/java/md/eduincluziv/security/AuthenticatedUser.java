@@ -5,18 +5,12 @@ import java.util.List;
 import java.util.UUID;
 import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.user.api.Role;
-import md.eduincluziv.user.entity.UserAccount;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 public record AuthenticatedUser(UUID id, String email, String displayName, String passwordHash, Role role)
         implements UserDetails, ActorIdentity {
-
-    public static AuthenticatedUser from(UserAccount account) {
-        return new AuthenticatedUser(account.getId(), account.getEmail(), account.getDisplayName(),
-                account.getPasswordHash(), account.getRole());
-    }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

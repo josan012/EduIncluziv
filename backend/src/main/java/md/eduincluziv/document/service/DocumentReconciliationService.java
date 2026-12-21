@@ -11,7 +11,7 @@ import md.eduincluziv.document.entity.DocumentRecord;
 import md.eduincluziv.document.infrastructure.DocumentStorage;
 import md.eduincluziv.document.infrastructure.StorageReferenceCatalog;
 import md.eduincluziv.document.repository.DocumentRepository;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.service.StudentAccessPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,7 +39,7 @@ public class DocumentReconciliationService {
     }
 
     @Transactional
-    public DocumentReconciliationResponse reconcile(AuthenticatedUser actor) {
+    public DocumentReconciliationResponse reconcile(ActorIdentity actor) {
         accessPolicy.requireAdministrator(actor);
         try {
             Set<String> knownKeys = storageReferences.allReferencedKeys();

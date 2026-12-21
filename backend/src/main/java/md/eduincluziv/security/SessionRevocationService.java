@@ -7,13 +7,15 @@ import java.util.HexFormat;
 import java.util.Map;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.common.security.SessionRevoker;
+import md.eduincluziv.common.security.SessionManagementOperations;
+import md.eduincluziv.common.security.SessionSummary;
 import org.springframework.http.HttpStatus;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
 
 @Service
-public class SessionRevocationService implements SessionRevoker {
+public class SessionRevocationService implements SessionRevoker, SessionManagementOperations {
 
     private final FindByIndexNameSessionRepository<? extends Session> sessions;
 
@@ -33,6 +35,7 @@ public class SessionRevocationService implements SessionRevoker {
                 .forEach(sessions::deleteById);
     }
 
+    @Override
     public java.util.List<SessionSummary> list(String principalName, String currentSessionId) {
         Map<String, ? extends Session> ownedSessions = sessions.findByPrincipalName(principalName);
         return ownedSessions.values().stream()
@@ -42,6 +45,7 @@ public class SessionRevocationService implements SessionRevoker {
                 .toList();
     }
 
+    @Override
     public boolean revoke(String principalName, String sessionReference, String currentSessionId) {
         Map<String, ? extends Session> ownedSessions = sessions.findByPrincipalName(principalName);
         String sessionId = ownedSessions.values().stream()

@@ -5,13 +5,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 import md.eduincluziv.auth.domain.MfaCredentialStatus;
-import md.eduincluziv.user.entity.UserAccount;
 
 @Entity
 @Table(name = "mfa_credentials")
@@ -20,9 +17,8 @@ public class MfaCredential {
     @Id
     private UUID id;
 
-    @OneToOne(optional = false)
-    @JoinColumn(name = "user_id", nullable = false, unique = true)
-    private UserAccount user;
+    @Column(name = "user_id", nullable = false, unique = true)
+    private UUID userId;
 
     @Column(name = "secret_ciphertext", nullable = false, columnDefinition = "TEXT")
     private String secretCiphertext;
@@ -43,9 +39,9 @@ public class MfaCredential {
     protected MfaCredential() {
     }
 
-    public MfaCredential(UserAccount user, String ciphertext, Instant now) {
+    public MfaCredential(UUID userId, String ciphertext, Instant now) {
         this.id = UUID.randomUUID();
-        this.user = user;
+        this.userId = userId;
         this.secretCiphertext = ciphertext;
         this.status = MfaCredentialStatus.PENDING;
         this.createdAt = now;
@@ -73,6 +69,6 @@ public class MfaCredential {
 
     public String getSecretCiphertext() { return secretCiphertext; }
     public MfaCredentialStatus getStatus() { return status; }
-    public UserAccount getUser() { return user; }
+    public UUID getUserId() { return userId; }
     public Long getLastUsedTotpStep() { return lastUsedTotpStep; }
 }

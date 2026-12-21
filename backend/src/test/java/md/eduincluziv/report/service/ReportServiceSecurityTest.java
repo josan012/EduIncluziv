@@ -118,9 +118,9 @@ class ReportServiceSecurityTest {
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(student),
                         org.springframework.data.domain.PageRequest.of(0, 10), 1));
         var access = mock(StudentAccessPolicy.class);
-        when(access.requireProfessional(any())).thenReturn(Role.PSYCHOPEDAGOGUE);
         var service = service(repos, access, mock(ReportRenderer.class), mock(DocumentStorage.class),
                 mock(ApplicationEventPublisher.class));
+        when(access.requireProfessional(any())).thenReturn(Role.PSYCHOPEDAGOGUE);
 
         var result = service.findStudentOptions(actor(Role.PSYCHOPEDAGOGUE), "Student", 0, 10);
 
@@ -137,8 +137,10 @@ class ReportServiceSecurityTest {
         var repos = repositories();
         var renderer = mock(ReportRenderer.class);
         var storage = mock(DocumentStorage.class);
-        var service = service(repos, mock(StudentAccessPolicy.class), renderer, storage,
+        var access = mock(StudentAccessPolicy.class);
+        var service = service(repos, access, renderer, storage,
                 mock(ApplicationEventPublisher.class));
+        when(access.requireProfessional(any())).thenReturn(Role.SUPPORT_TEACHER);
 
         assertThatThrownBy(() -> service.create(actor(Role.SUPPORT_TEACHER), request(ReportType.PSYCHOLOGICAL)))
                 .isInstanceOf(ApiException.class)
@@ -188,8 +190,10 @@ class ReportServiceSecurityTest {
                 LocalDate.of(2024, 2, 29), "2023-2024", studentId, UUID.randomUUID(), Instant.now(),
                 UUID.randomUUID().toString())));
         var storage = mock(DocumentStorage.class);
-        var service = service(repos, mock(StudentAccessPolicy.class), mock(ReportRenderer.class), storage,
+        var access = mock(StudentAccessPolicy.class);
+        var service = service(repos, access, mock(ReportRenderer.class), storage,
                 mock(ApplicationEventPublisher.class));
+        when(access.requireProfessional(any())).thenReturn(Role.SUPPORT_TEACHER);
 
         assertThatThrownBy(() -> service.download(actor(Role.SUPPORT_TEACHER), reportId))
                 .isInstanceOf(ApiException.class)
@@ -357,6 +361,7 @@ class ReportServiceSecurityTest {
     }
     private ReportService service(Repos repos, StudentAccessPolicy access, ReportRenderer renderer,
                                   DocumentStorage storage, ApplicationEventPublisher events, AuditRecorder audit) {
+        when(access.requireProfessional(any())).thenReturn(Role.PSYCHOLOGIST);
         var assessment = repos.assessments; var session = repos.sessions;
         var moduleRegistry = new ReportModuleFactoryRegistry(List.of(
                 new PsychologistModuleFactory(assessment, session),

@@ -16,7 +16,7 @@ import md.eduincluziv.dashboard.dto.StudentDashboardSummary;
 import md.eduincluziv.dashboard.dto.UpcomingAppointmentSummary;
 import md.eduincluziv.report.factory.DashboardRoleProfile;
 import md.eduincluziv.report.factory.ReportModuleFactoryRegistry;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.domain.StudentStatus;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.repository.StudentStatusCountProjection;
@@ -55,7 +55,7 @@ public class DashboardService {
     }
 
     @Transactional(readOnly = true)
-    public DashboardResponse getDashboard(AuthenticatedUser actor) {
+    public DashboardResponse getDashboard(ActorIdentity actor) {
         if (actor == null) {
             throw new md.eduincluziv.common.exception.ApiException(org.springframework.http.HttpStatus.UNAUTHORIZED,
                     "AUTHENTICATION_REQUIRED", "Authentication is required.");

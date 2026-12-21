@@ -5,7 +5,7 @@ import jakarta.validation.Valid;
 import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.user.dto.ChangeRoleRequest;
 import md.eduincluziv.user.dto.UpdateProfileRequest;
-import md.eduincluziv.user.dto.UserResponse;
+import md.eduincluziv.user.api.UserResponse;
 import md.eduincluziv.user.service.UserAdministrationService;
 import md.eduincluziv.user.command.CommandExecutor;
 import md.eduincluziv.user.command.ChangeUserRoleCommand;

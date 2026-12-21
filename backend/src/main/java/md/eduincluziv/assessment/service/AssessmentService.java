@@ -13,7 +13,7 @@ import md.eduincluziv.assessment.repository.AssessmentRepository;
 import md.eduincluziv.assessment.validator.AssessmentValidator;
 import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.student.entity.Student;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.service.StudentAccessPolicy;
@@ -48,7 +48,7 @@ public class AssessmentService {
     }
 
     @Transactional
-    public AssessmentResponse create(AuthenticatedUser actor, CreateAssessmentRequest request) {
+    public AssessmentResponse create(ActorIdentity actor, CreateAssessmentRequest request) {
         accessPolicy.requireStudentAssignment(actor, request.studentId());
         Student student = students.findByIdAndArchivedAtIsNull(request.studentId()).orElseThrow(this::studentNotFound);
         Assessment previous = findPrevious(request.previousAssessmentId(), student.getId());
@@ -61,7 +61,7 @@ public class AssessmentService {
     }
 
     @Transactional(readOnly = true)
-    public AssessmentResponse get(AuthenticatedUser actor, UUID assessmentId) {
+    public AssessmentResponse get(ActorIdentity actor, UUID assessmentId) {
         accessPolicy.requireProfessional(actor);
         Assessment assessment = assessments.findById(assessmentId).orElseThrow(this::assessmentNotFound);
         accessPolicy.requireStudentAssignment(actor, assessment.getStudent().getId());
@@ -69,7 +69,7 @@ public class AssessmentService {
     }
 
     @Transactional
-    public AssessmentResponse update(AuthenticatedUser actor, UUID assessmentId, UpdateAssessmentRequest request) {
+    public AssessmentResponse update(ActorIdentity actor, UUID assessmentId, UpdateAssessmentRequest request) {
         accessPolicy.requireProfessional(actor);
         Assessment current = assessments.findById(assessmentId).orElseThrow(this::assessmentNotFound);
         accessPolicy.requireStudentAssignment(actor, current.getStudent().getId());
@@ -91,7 +91,7 @@ public class AssessmentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AssessmentResponse> findHistory(AuthenticatedUser actor, UUID studentId, AssessmentType type,
+    public Page<AssessmentResponse> findHistory(ActorIdentity actor, UUID studentId, AssessmentType type,
                                                  LocalDate fromDate, LocalDate toDate, boolean includeArchived,
                                                  int page, int size) {
         accessPolicy.requireProfessional(actor);
@@ -106,7 +106,7 @@ public class AssessmentService {
     }
 
     @Transactional
-    public void archive(AuthenticatedUser actor, UUID assessmentId) {
+    public void archive(ActorIdentity actor, UUID assessmentId) {
         accessPolicy.requireProfessional(actor);
         Assessment assessment = assessments.findById(assessmentId).orElseThrow(this::assessmentNotFound);
         accessPolicy.requireStudentAssignment(actor, assessment.getStudent().getId());
@@ -141,7 +141,7 @@ public class AssessmentService {
         }
     }
 
-    private void requireOwner(AuthenticatedUser actor, Assessment assessment) {
+    private void requireOwner(ActorIdentity actor, Assessment assessment) {
         if (!assessment.getResponsibleSpecialistId().equals(actor.id())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ASSESSMENT_MODIFICATION_FORBIDDEN",
                     "Only the responsible specialist may modify this assessment.");

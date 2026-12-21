@@ -12,13 +12,11 @@ import md.eduincluziv.auth.dto.MessageResponse;
 import md.eduincluziv.auth.dto.PasswordRecoveryRequest;
 import md.eduincluziv.auth.dto.RegistrationRequest;
 import md.eduincluziv.auth.dto.TokenRequest;
-import md.eduincluziv.user.dto.CreateUserRequest;
+import md.eduincluziv.common.security.SessionManagementOperations;
+import md.eduincluziv.common.security.SessionSummary;
+import md.eduincluziv.user.api.CreateUserRequest;
 import md.eduincluziv.auth.service.AuthService;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.security.SessionRevocationService;
-import md.eduincluziv.security.SessionSummary;
-import md.eduincluziv.user.dto.UserResponse;
-import md.eduincluziv.user.service.UserAdministrationService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -40,14 +38,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
-    private final UserAdministrationService users;
-    private final SessionRevocationService sessions;
+    private final SessionManagementOperations sessions;
 
-    public AuthController(AuthService authService,
-                          UserAdministrationService users,
-                          SessionRevocationService sessions) {
+    public AuthController(AuthService authService, SessionManagementOperations sessions) {
         this.authService = authService;
-        this.users = users;
         this.sessions = sessions;
     }
 

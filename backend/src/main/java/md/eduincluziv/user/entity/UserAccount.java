@@ -10,7 +10,7 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
-import md.eduincluziv.user.domain.AccountStatus;
+import md.eduincluziv.user.api.AccountStatus;
 import md.eduincluziv.user.api.Role;
 
 @Entity

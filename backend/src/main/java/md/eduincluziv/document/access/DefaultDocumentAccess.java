@@ -5,7 +5,7 @@ import java.util.UUID;
 import md.eduincluziv.document.dto.DocumentDownload;
 import md.eduincluziv.document.dto.DocumentMetadataResponse;
 import md.eduincluziv.document.entity.DocumentRecord;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.document.infrastructure.DocumentStorage;
 import md.eduincluziv.document.repository.DocumentRepository;
 
@@ -20,7 +20,7 @@ final class DefaultDocumentAccess implements DocumentAccess {
     }
 
     @Override
-    public DocumentMetadataResponse metadata(AuthenticatedUser actor, UUID documentId) {
+    public DocumentMetadataResponse metadata(ActorIdentity actor, UUID documentId) {
         return metadata(load(documentId));
     }
 
@@ -31,14 +31,14 @@ final class DefaultDocumentAccess implements DocumentAccess {
     }
 
     @Override
-    public DocumentDownload download(AuthenticatedUser actor, UUID documentId) throws IOException {
+    public DocumentDownload download(ActorIdentity actor, UUID documentId) throws IOException {
         DocumentRecord record = load(documentId);
         return new DocumentDownload(storage.read(record.getStorageKey()), record.getOriginalFilename(),
                 record.getMediaType(), record.getFileSize());
     }
 
     @Override
-    public void authorize(AuthenticatedUser actor, UUID documentId) {
+    public void authorize(ActorIdentity actor, UUID documentId) {
         load(documentId);
     }
 

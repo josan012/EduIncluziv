@@ -4,15 +4,11 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 import md.eduincluziv.auth.domain.AuthTokenPurpose;
-import md.eduincluziv.user.entity.UserAccount;
 
 @Entity
 @Table(name = "auth_action_tokens")
@@ -21,9 +17,8 @@ public class AuthActionToken {
     @Id
     private UUID id;
 
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private UserAccount user;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     private String tokenHash;
@@ -44,10 +39,10 @@ public class AuthActionToken {
     protected AuthActionToken() {
     }
 
-    public AuthActionToken(UserAccount user, String tokenHash, AuthTokenPurpose purpose,
+    public AuthActionToken(UUID userId, String tokenHash, AuthTokenPurpose purpose,
                            Instant expiresAt, Instant now) {
         this.id = UUID.randomUUID();
-        this.user = user;
+        this.userId = userId;
         this.tokenHash = tokenHash;
         this.purpose = purpose;
         this.expiresAt = expiresAt;
@@ -56,7 +51,7 @@ public class AuthActionToken {
 
     public void consume(Instant now) { consumedAt = now; }
     public UUID getId() { return id; }
-    public UserAccount getUser() { return user; }
+    public UUID getUserId() { return userId; }
     public AuthTokenPurpose getPurpose() { return purpose; }
     public Instant getExpiresAt() { return expiresAt; }
     public Instant getConsumedAt() { return consumedAt; }

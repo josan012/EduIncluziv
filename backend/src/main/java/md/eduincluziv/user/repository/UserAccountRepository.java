@@ -6,7 +6,7 @@ import java.util.UUID;
 import md.eduincluziv.user.entity.UserAccount;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import md.eduincluziv.user.domain.AccountStatus;
+import md.eduincluziv.user.api.AccountStatus;
 import md.eduincluziv.user.api.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -18,6 +18,10 @@ import java.util.List;
 public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
 
     Optional<UserAccount> findByEmail(String normalizedEmail);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select user from UserAccount user where user.email = :email")
+    Optional<UserAccount> findForUpdateByEmail(@Param("email") String normalizedEmail);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select user from UserAccount user where user.id = :userId")

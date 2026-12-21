@@ -21,7 +21,7 @@ import md.eduincluziv.blog.repository.BlogAttachmentRepository;
 import md.eduincluziv.blog.repository.BlogPostRepository;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.infrastructure.DocumentStorage;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.api.UserAccessQuery;
 import org.slf4j.Logger;
@@ -71,7 +71,7 @@ public class BlogAttachmentService {
     }
 
     @Transactional
-    public BlogAttachmentResponse upload(AuthenticatedUser actor, UUID postId, MultipartFile file) {
+    public BlogAttachmentResponse upload(ActorIdentity actor, UUID postId, MultipartFile file) {
         Role role = active(actor);
         BlogPost post = posts.findById(postId).orElseThrow(this::missing);
         writeAccess(actor, role, post);
@@ -100,7 +100,7 @@ public class BlogAttachmentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<BlogAttachmentResponse> list(AuthenticatedUser actor, UUID postId, int page, int size) {
+    public Page<BlogAttachmentResponse> list(ActorIdentity actor, UUID postId, int page, int size) {
         Role role = active(actor);
         if (page < 0 || size < 1 || size > 100) throw invalid();
 
@@ -111,7 +111,7 @@ public class BlogAttachmentService {
     }
 
     @Transactional(readOnly = true)
-    public ResponseEntity<byte[]> download(AuthenticatedUser actor, UUID postId, UUID attachmentId) {
+    public ResponseEntity<byte[]> download(ActorIdentity actor, UUID postId, UUID attachmentId) {
         Role role = active(actor);
         BlogPost post = posts.findById(postId).orElseThrow(this::missing);
         if (!visible(actor, role, post)) throw missing();
@@ -133,7 +133,7 @@ public class BlogAttachmentService {
     }
 
     @Transactional
-    public void delete(AuthenticatedUser actor, UUID postId, UUID attachmentId) {
+    public void delete(ActorIdentity actor, UUID postId, UUID attachmentId) {
         Role role = active(actor);
         BlogPost post = posts.findById(postId).orElseThrow(this::missing);
         writeAccess(actor, role, post);
@@ -221,21 +221,21 @@ public class BlogAttachmentService {
         return false;
     }
 
-    private boolean visible(AuthenticatedUser actor, Role role, BlogPost post) {
+    private boolean visible(ActorIdentity actor, Role role, BlogPost post) {
         return role == Role.ADMIN
                 || post.getAuthorUserId().equals(actor.id())
                 || (post.getStatus() == BlogPostStatus.PUBLISHED
                         && (post.getVisibleRoles().isEmpty() || post.getVisibleRoles().contains(role)));
     }
 
-    private void writeAccess(AuthenticatedUser actor, Role role, BlogPost post) {
+    private void writeAccess(ActorIdentity actor, Role role, BlogPost post) {
         if (!Set.of(Role.ADMIN, Role.PSYCHOLOGIST, Role.PSYCHOPEDAGOGUE, Role.SUPPORT_TEACHER).contains(role)) {
             throw denied();
         }
         if (role != Role.ADMIN && !post.getAuthorUserId().equals(actor.id())) throw missing();
     }
 
-    private Role active(AuthenticatedUser actor) {
+    private Role active(ActorIdentity actor) {
         if (actor == null) throw denied();
         return access.requireActiveRole(actor.id(), Set.copyOf(EnumSet.allOf(Role.class)));
     }

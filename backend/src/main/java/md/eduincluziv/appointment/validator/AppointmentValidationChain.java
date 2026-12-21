@@ -2,7 +2,7 @@ package md.eduincluziv.appointment.validator;
 
 import java.util.List;
 import md.eduincluziv.appointment.domain.AppointmentDraft;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +15,7 @@ public class AppointmentValidationChain {
         this.handlers = handlers.stream().sorted(AnnotationAwareOrderComparator.INSTANCE).toList();
     }
 
-    public AppointmentValidationContext validate(AuthenticatedUser actor, AppointmentDraft draft) {
+    public AppointmentValidationContext validate(ActorIdentity actor, AppointmentDraft draft) {
         AppointmentValidationContext context = new AppointmentValidationContext(actor, draft);
         invoke(0, context);
         return context;

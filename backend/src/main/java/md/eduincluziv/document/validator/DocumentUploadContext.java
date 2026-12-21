@@ -2,11 +2,11 @@ package md.eduincluziv.document.validator;
 
 import java.util.UUID;
 import md.eduincluziv.document.domain.DocumentCategory;
-import md.eduincluziv.security.AuthenticatedUser;
+import md.eduincluziv.common.security.ActorIdentity;
 import org.springframework.web.multipart.MultipartFile;
 
 public final class DocumentUploadContext {
-    private final AuthenticatedUser actor;
+    private final ActorIdentity actor;
     private final UUID studentId;
     private final DocumentCategory category;
     private final MultipartFile file;
@@ -14,14 +14,14 @@ public final class DocumentUploadContext {
     private String mediaType;
     private byte[] bytes;
 
-    public DocumentUploadContext(AuthenticatedUser actor, UUID studentId, DocumentCategory category, MultipartFile file) {
+    public DocumentUploadContext(ActorIdentity actor, UUID studentId, DocumentCategory category, MultipartFile file) {
         this.actor = actor;
         this.studentId = studentId;
         this.category = category;
         this.file = file;
     }
 
-    public AuthenticatedUser actor() { return actor; }
+    public ActorIdentity actor() { return actor; }
     public UUID studentId() { return studentId; }
     public DocumentCategory category() { return category; }
     public MultipartFile file() { return file; }

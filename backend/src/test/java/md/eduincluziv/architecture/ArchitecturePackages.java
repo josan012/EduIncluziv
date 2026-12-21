@@ -19,7 +19,7 @@ final class ArchitecturePackages {
             "config", "security");
 
     static final Map<String, Set<String>> ALLOWED_PUBLIC_API_DEPENDENCIES = Map.ofEntries(
-            Map.entry("auth", Set.of("user", "notification")),
+            Map.entry("auth", Set.of("user")),
             Map.entry("user", Set.of()),
             Map.entry("student", Set.of("user")),
             Map.entry("assessment", Set.of("student")),
@@ -35,9 +35,16 @@ final class ArchitecturePackages {
             Map.entry("dashboard", Set.of("appointment", "student", "user")),
             Map.entry("dossier", Set.of("assessment", "document", "educationplan", "session", "student")));
 
-    static final Map<String, Set<String>> ALLOWED_SUPPORT_API_DEPENDENCIES = Map.of(
-            "config", Set.of("auth", "user"),
-            "security", Set.of("auth", "user"));
+    static final Map<String, Set<String>> ALLOWED_SUPPORT_API_TYPES = Map.of(
+            "config", Set.of(
+                    "md.eduincluziv.user.api.AccountAuthenticationOperations",
+                    "md.eduincluziv.user.api.AccountStatus",
+                    "md.eduincluziv.user.api.AdministratorBootstrapOperations",
+                    "md.eduincluziv.user.api.UserResponse"),
+            "security", Set.of(
+                    "md.eduincluziv.user.api.AccountAuthenticationOperations",
+                    "md.eduincluziv.user.api.Role",
+                    "md.eduincluziv.user.api.UserResponse"));
 
     static final Set<String> PUBLIC_EVENT_TYPES = Set.of(
             "md.eduincluziv.user.event.UserRoleChangedEvent",
@@ -47,10 +54,13 @@ final class ArchitecturePackages {
 
     static final Set<String> APPROVED_SHARED_CONTRACT_TYPES = Set.of(
             "md.eduincluziv.common.audit.AuditRecorder",
+            "md.eduincluziv.common.email.EmailGateway",
             "md.eduincluziv.common.event.AfterCommitEventPublisher",
             "md.eduincluziv.common.event.DomainEvent",
             "md.eduincluziv.common.exception.ApiException",
             "md.eduincluziv.common.security.ActorIdentity",
+            "md.eduincluziv.common.security.SessionManagementOperations",
+            "md.eduincluziv.common.security.SessionSummary",
             "md.eduincluziv.common.security.SessionRevoker");
 
     private ArchitecturePackages() {
@@ -88,8 +98,8 @@ final class ArchitecturePackages {
         return ALLOWED_PUBLIC_API_DEPENDENCIES.getOrDefault(consumer, Set.of()).contains(owner);
     }
 
-    static boolean allowsSupportApiDependency(String consumer, String owner) {
-        return ALLOWED_SUPPORT_API_DEPENDENCIES.getOrDefault(consumer, Set.of()).contains(owner);
+    static boolean allowsSupportApiDependency(String consumer, String targetType) {
+        return ALLOWED_SUPPORT_API_TYPES.getOrDefault(consumer, Set.of()).contains(targetType);
     }
 
     static boolean isBusinessPackage(String packageName) {

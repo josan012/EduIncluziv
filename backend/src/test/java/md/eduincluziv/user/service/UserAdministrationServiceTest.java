@@ -17,7 +17,7 @@ import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.common.event.AfterCommitEventPublisher;
 import java.util.Set;
 import md.eduincluziv.security.SessionRevocationService;
-import md.eduincluziv.user.domain.AccountStatus;
+import md.eduincluziv.user.api.AccountStatus;
 import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.api.UserAccessQuery;
 import md.eduincluziv.user.entity.UserAccount;

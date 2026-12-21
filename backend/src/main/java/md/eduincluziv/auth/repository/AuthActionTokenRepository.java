@@ -15,7 +15,7 @@ import org.springframework.data.repository.query.Param;
 public interface AuthActionTokenRepository extends JpaRepository<AuthActionToken, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select t from AuthActionToken t join fetch t.user where t.tokenHash = :hash " +
+    @Query("select t from AuthActionToken t where t.tokenHash = :hash " +
             "and t.purpose = :purpose and t.consumedAt is null and t.expiresAt > :now")
     Optional<AuthActionToken> findUsable(
             @Param("hash") String hash,
@@ -23,6 +23,6 @@ public interface AuthActionTokenRepository extends JpaRepository<AuthActionToken
             @Param("now") Instant now);
 
     @Modifying
-    @Query("delete from AuthActionToken t where t.user.id = :userId and t.purpose = :purpose and t.consumedAt is null")
+    @Query("delete from AuthActionToken t where t.userId = :userId and t.purpose = :purpose and t.consumedAt is null")
     void deleteUnconsumed(@Param("userId") UUID userId, @Param("purpose") AuthTokenPurpose purpose);
 }

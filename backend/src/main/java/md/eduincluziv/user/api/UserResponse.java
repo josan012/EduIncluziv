@@ -1,10 +1,9 @@
-package md.eduincluziv.user.dto;
+package md.eduincluziv.user.api;
 
 import java.time.Instant;
 import java.util.UUID;
-import md.eduincluziv.user.domain.AccountStatus;
-import md.eduincluziv.user.api.Role;
 
+/** Credential-free account projection used by User and authentication REST responses. */
 public record UserResponse(
         UUID id,
         String email,
