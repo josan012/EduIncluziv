@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.Set;
 import java.time.Duration;
 import java.time.Instant;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.document.domain.DocumentStatus;
 import md.eduincluziv.document.dto.DocumentReconciliationResponse;
 import md.eduincluziv.document.entity.DocumentRecord;
@@ -26,11 +26,11 @@ public class DocumentReconciliationService {
     private final DocumentStorage storage;
     private final StorageReferenceCatalog storageReferences;
     private final StudentAccessPolicy accessPolicy;
-    private final AuditService audit;
+    private final AuditRecorder audit;
 
     public DocumentReconciliationService(DocumentRepository documents, DocumentStorage storage,
                                           StorageReferenceCatalog storageReferences,
-                                          StudentAccessPolicy accessPolicy, AuditService audit) {
+                                          StudentAccessPolicy accessPolicy, AuditRecorder audit) {
         this.documents = documents;
         this.storage = storage;
         this.storageReferences = storageReferences;

@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.user.domain.AccountStatus;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.entity.UserAccount;
 import md.eduincluziv.user.repository.UserAccountRepository;
 import md.eduincluziv.user.service.UserAccessService;

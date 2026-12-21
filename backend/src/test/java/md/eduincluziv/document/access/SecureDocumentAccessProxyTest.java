@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.domain.DocumentCategory;
 import md.eduincluziv.document.dto.DocumentDownload;
@@ -17,7 +17,7 @@ import md.eduincluziv.document.entity.DocumentRecord;
 import md.eduincluziv.document.repository.DocumentRepository;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.service.StudentAccessPolicy;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import java.util.Optional;
@@ -28,7 +28,7 @@ class SecureDocumentAccessProxyTest {
         DocumentAccess delegate = mock(DocumentAccess.class);
         DocumentRepository documents = mock(DocumentRepository.class);
         StudentAccessPolicy policy = mock(StudentAccessPolicy.class);
-        AuditService audit = mock(AuditService.class);
+        AuditRecorder audit = mock(AuditRecorder.class);
         SecureDocumentAccessProxy proxy = new SecureDocumentAccessProxy(delegate, documents, policy, audit);
         UUID studentId = UUID.randomUUID();
         UUID documentId = UUID.randomUUID();
@@ -54,7 +54,7 @@ class SecureDocumentAccessProxyTest {
         DocumentAccess delegate = mock(DocumentAccess.class);
         DocumentRepository documents = mock(DocumentRepository.class);
         StudentAccessPolicy policy = mock(StudentAccessPolicy.class);
-        SecureDocumentAccessProxy proxy = new SecureDocumentAccessProxy(delegate, documents, policy, mock(AuditService.class));
+        SecureDocumentAccessProxy proxy = new SecureDocumentAccessProxy(delegate, documents, policy, mock(AuditRecorder.class));
         UUID studentId = UUID.randomUUID();
         UUID documentId = UUID.randomUUID();
         AuthenticatedUser actor = new AuthenticatedUser(UUID.randomUUID(), "assigned@example.org", "Assigned", "hash",
@@ -76,7 +76,7 @@ class SecureDocumentAccessProxyTest {
         DocumentAccess delegate = mock(DocumentAccess.class);
         DocumentRepository documents = mock(DocumentRepository.class);
         StudentAccessPolicy policy = mock(StudentAccessPolicy.class);
-        AuditService audit = mock(AuditService.class);
+        AuditRecorder audit = mock(AuditRecorder.class);
         SecureDocumentAccessProxy proxy = new SecureDocumentAccessProxy(delegate, documents, policy, audit);
         UUID studentId = UUID.randomUUID();
         UUID documentId = UUID.randomUUID();
@@ -101,7 +101,7 @@ class SecureDocumentAccessProxyTest {
         DocumentAccess delegate = mock(DocumentAccess.class);
         DocumentRepository documents = mock(DocumentRepository.class);
         StudentAccessPolicy policy = mock(StudentAccessPolicy.class);
-        AuditService audit = mock(AuditService.class);
+        AuditRecorder audit = mock(AuditRecorder.class);
         SecureDocumentAccessProxy proxy = new SecureDocumentAccessProxy(delegate, documents, policy, audit);
         UUID studentId = UUID.randomUUID();
         UUID documentId = UUID.randomUUID();

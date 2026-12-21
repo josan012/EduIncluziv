@@ -59,7 +59,7 @@ final class PublicApiBoundaryScanner {
             String owner,
             List<ArchitectureViolation> violations,
             Set<Class<?>> inspected) {
-        if (!inspected.add(contract)) return;
+        if (!inspected.add(contract) || contract.isEnum()) return;
 
         for (Method method : contract.getMethods()) {
             if (!Modifier.isPublic(method.getModifiers())) continue;

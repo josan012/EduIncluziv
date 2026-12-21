@@ -9,7 +9,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.appointment.repository.AppointmentRepository;
 import md.eduincluziv.dashboard.dto.AdministratorDashboardResponse;
 import md.eduincluziv.dashboard.dto.ProfessionalDashboardResponse;
@@ -20,19 +20,19 @@ import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.domain.StudentStatus;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.repository.StudentStatusCountProjection;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.repository.AdminDashboardCountsProjection;
 import md.eduincluziv.user.repository.UserAccountRepository;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.junit.jupiter.api.Test;
 
 class DashboardServiceTest {
-    private final UserAccessService access = mock(UserAccessService.class);
+    private final UserAccessQuery access = mock(UserAccessQuery.class);
     private final ReportModuleFactoryRegistry profiles = mock(ReportModuleFactoryRegistry.class);
     private final StudentRepository students = mock(StudentRepository.class);
     private final AppointmentRepository appointments = mock(AppointmentRepository.class);
     private final UserAccountRepository users = mock(UserAccountRepository.class);
-    private final AuditService audit = mock(AuditService.class);
+    private final AuditRecorder audit = mock(AuditRecorder.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
     private final DashboardService service = new DashboardService(access, profiles, students, appointments, users, audit, clock);
 

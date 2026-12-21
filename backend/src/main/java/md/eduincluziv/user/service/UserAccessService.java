@@ -2,11 +2,10 @@ package md.eduincluziv.user.service;
 
 import java.util.Set;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditAuthorization;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.user.api.UserAccessQuery;
 import md.eduincluziv.user.domain.AccountStatus;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.entity.UserAccount;
 import md.eduincluziv.user.repository.UserAccountRepository;
 import org.springframework.http.HttpStatus;
@@ -14,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class UserAccessService implements AuditAuthorization, UserAccessQuery {
+public class UserAccessService implements UserAccessQuery {
 
     private final UserAccountRepository users;
 

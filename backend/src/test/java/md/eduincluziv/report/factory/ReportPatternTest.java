@@ -16,7 +16,7 @@ import md.eduincluziv.report.domain.ReportType;
 import md.eduincluziv.report.generator.PsychologicalReportGenerator;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.session.repository.ProfessionalSessionRepository;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
 
 class ReportPatternTest {

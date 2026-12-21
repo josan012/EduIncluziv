@@ -21,7 +21,7 @@ import md.eduincluziv.appointment.mapper.AppointmentMapper;
 import md.eduincluziv.appointment.repository.AppointmentRepository;
 import md.eduincluziv.appointment.repository.RecurrenceRuleRepository;
 import md.eduincluziv.appointment.validator.AppointmentValidationChain;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.entity.Student;
@@ -48,13 +48,13 @@ public class AppointmentService {
     private final AppointmentValidationChain validationChain;
     private final AppointmentMapper mapper;
     private final InstitutionalCalendar calendar;
-    private final AuditService audit;
+    private final AuditRecorder audit;
     private final Clock clock;
 
     public AppointmentService(AppointmentRepository appointments, RecurrenceRuleRepository recurrenceRules,
                               StudentRepository students, StudentAccessPolicy accessPolicy,
                               AppointmentValidationChain validationChain, AppointmentMapper mapper,
-                              InstitutionalCalendar calendar, AuditService audit, Clock clock) {
+                              InstitutionalCalendar calendar, AuditRecorder audit, Clock clock) {
         this.appointments = appointments;
         this.recurrenceRules = recurrenceRules;
         this.students = students;

@@ -13,6 +13,7 @@ from pathlib import Path
 MINIMUM_INTEGRATION_TESTS = {
     "AppointmentIntegrationTest": 5,
     "AuditEventRepositoryIntegrationTest": 1,
+    "AuditRecorderTransactionIntegrationTest": 5,
     "EducationPlanIntegrationTest": 9,
     "PostgresFlywayIntegrationTest": 2,
     "ReportRepositoryIntegrationTest": 1,
@@ -21,7 +22,7 @@ MINIMUM_INTEGRATION_TESTS = {
 
 MINIMUM_ARCHITECTURE_TESTS = {
     "ArchitectureBoundaryTest": 2,
-    "ArchitectureRuleEffectivenessTest": 27,
+    "ArchitectureRuleEffectivenessTest": 28,
 }
 
 

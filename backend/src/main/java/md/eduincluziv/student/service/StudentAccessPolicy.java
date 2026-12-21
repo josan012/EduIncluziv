@@ -6,8 +6,8 @@ import java.util.UUID;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.repository.StudentSpecialistAssignmentRepository;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -18,9 +18,9 @@ public class StudentAccessPolicy {
             Role.PSYCHOLOGIST, Role.PSYCHOPEDAGOGUE, Role.SUPPORT_TEACHER);
 
     private final StudentSpecialistAssignmentRepository assignments;
-    private final UserAccessService users;
+    private final UserAccessQuery users;
 
-    public StudentAccessPolicy(StudentSpecialistAssignmentRepository assignments, UserAccessService users) {
+    public StudentAccessPolicy(StudentSpecialistAssignmentRepository assignments, UserAccessQuery users) {
         this.assignments = assignments;
         this.users = users;
     }

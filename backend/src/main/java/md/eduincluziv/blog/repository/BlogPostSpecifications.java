@@ -7,7 +7,7 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import md.eduincluziv.blog.domain.BlogPostStatus;
 import md.eduincluziv.blog.entity.BlogPost;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.springframework.data.jpa.domain.Specification;
 
 public final class BlogPostSpecifications {

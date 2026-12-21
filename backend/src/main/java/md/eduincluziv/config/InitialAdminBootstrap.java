@@ -1,7 +1,7 @@
 package md.eduincluziv.config;
 
 import java.time.Clock;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.user.entity.UserAccount;
 import md.eduincluziv.user.repository.UserAccountRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,13 +16,13 @@ public class InitialAdminBootstrap implements ApplicationRunner {
 
     private final UserAccountRepository users;
     private final PasswordEncoder passwordEncoder;
-    private final AuditService auditService;
+    private final AuditRecorder auditService;
     private final Clock clock;
     private final String initialEmail;
     private final String initialPassword;
 
     public InitialAdminBootstrap(UserAccountRepository users, PasswordEncoder passwordEncoder,
-                                 AuditService auditService, Clock clock,
+                                 AuditRecorder auditService, Clock clock,
                                  @Value("${INITIAL_ADMIN_EMAIL:}") String initialEmail,
                                  @Value("${INITIAL_ADMIN_PASSWORD:}") String initialPassword) {
         this.users = users;

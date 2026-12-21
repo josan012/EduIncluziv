@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.access.DocumentAccess;
 import md.eduincluziv.document.domain.DocumentCategory;
@@ -24,7 +24,7 @@ import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.entity.Student;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.service.StudentAccessPolicy;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -50,7 +50,7 @@ class DocumentServiceTest {
         DocumentValidationChain chain = mock(DocumentValidationChain.class);
         DocumentStorage storage = mock(DocumentStorage.class);
         DocumentAccess access = mock(DocumentAccess.class);
-        AuditService audit = mock(AuditService.class);
+        AuditRecorder audit = mock(AuditRecorder.class);
         UUID studentId = UUID.randomUUID();
         AuthenticatedUser actor = new AuthenticatedUser(UUID.randomUUID(), "staff@example.org", "Staff", "hash",
                 Role.PSYCHOLOGIST);
@@ -90,7 +90,7 @@ class DocumentServiceTest {
                 .when(policy).requireProfessional(any());
         DocumentService service = new DocumentService(mock(DocumentRepository.class), mock(StudentRepository.class),
                 policy, mock(DocumentValidationChain.class), storage, mock(DocumentAccess.class),
-                mock(AuditService.class), Clock.systemUTC());
+                mock(AuditRecorder.class), Clock.systemUTC());
         AuthenticatedUser actor = new AuthenticatedUser(UUID.randomUUID(), "outside@example.org", "Outside", "hash",
                 Role.PSYCHOLOGIST);
 
@@ -121,7 +121,7 @@ class DocumentServiceTest {
         }).when(chain).validate(any(DocumentUploadContext.class));
         when(documents.saveAndFlush(any(DocumentRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
         DocumentService service = new DocumentService(documents, students, mock(StudentAccessPolicy.class), chain,
-                storage, mock(DocumentAccess.class), mock(AuditService.class), Clock.systemUTC());
+                storage, mock(DocumentAccess.class), mock(AuditRecorder.class), Clock.systemUTC());
         TransactionSynchronizationManager.initSynchronization();
         TransactionSynchronizationManager.setActualTransactionActive(true);
 

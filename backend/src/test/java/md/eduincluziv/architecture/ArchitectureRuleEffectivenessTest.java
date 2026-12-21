@@ -16,6 +16,7 @@ import md.eduincluziv.assessment.repository.NamedCrossOwnerQueryFixture;
 import md.eduincluziv.blog.service.BlogCycleFixture;
 import md.eduincluziv.common.event.IllegalCommonBusinessDependencyFixture;
 import md.eduincluziv.common.event.DomainEvent;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.config.AuthenticationConfiguration;
 import md.eduincluziv.dossier.facade.IllegalInternalServiceFixture;
 import md.eduincluziv.dossier.facade.AllowedDossierPublicApiFixture;
@@ -41,9 +42,11 @@ import md.eduincluziv.student.service.StudentSupportCycleFixture;
 import md.eduincluziv.student.service.IllegalSharedCommonDependencyFixture;
 import md.eduincluziv.student.service.IllegalAnnotatedServicePrincipalFixture;
 import md.eduincluziv.user.api.UserAccessQuery;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.domain.AccountStatus;
 import md.eduincluziv.user.entity.UserAccount;
 import md.eduincluziv.user.repository.UserAccountRepository;
+import md.eduincluziv.user.service.UserAdministrationService;
 import md.eduincluziv.user.service.UserConfigCycleFixture;
 import md.eduincluziv.user.service.UserSecurityCycleFixture;
 import md.eduincluziv.security.AuthenticatedUser;
@@ -203,13 +206,29 @@ class ArchitectureRuleEffectivenessTest {
     }
 
     @Test
-    void arch04AllowsOnlyNamedPublicEventTypesAndStillChecksTheirPayloadTypes() {
+    void arch09AllowsTheExactAuditRecorderContractAndKeepsOtherCommonTypesBlocked() {
+        List<ArchitectureViolation> allowed = analyze(UserAdministrationService.class, AuditRecorder.class);
+        assertThat(allowed).noneMatch(violation ->
+                violation.ruleId().equals("ARCH-09")
+                        && violation.source().equals(UserAdministrationService.class.getName())
+                        && violation.target().equals(AuditRecorder.class.getName()));
+
+        List<ArchitectureViolation> rejected = analyze(
+                IllegalSharedCommonDependencyFixture.class, RequestCorrelationFilter.class);
+        assertViolation(rejected, "ARCH-09", IllegalSharedCommonDependencyFixture.class.getName(),
+                RequestCorrelationFilter.class.getName());
+    }
+
+    @Test
+    void arch04AllowsRoleValuesInTheNamedPublicUserEventContract() {
         List<ArchitectureViolation> violations = analyze(
                 AllowedUserEventDependencyFixture.class, UserRoleChangedEvent.class, Role.class);
         assertThat(violations).noneMatch(violation ->
                 violation.ruleId().equals("ARCH-04")
                         && violation.source().equals(AllowedUserEventDependencyFixture.class.getName()));
-        assertViolation(violations, "ARCH-04", UserRoleChangedEvent.class.getName(), Role.class.getName());
+        assertThat(violations).noneMatch(violation ->
+                violation.ruleId().equals("ARCH-04")
+                        && violation.source().equals(UserRoleChangedEvent.class.getName()));
     }
 
     @Test
@@ -225,12 +244,17 @@ class ArchitectureRuleEffectivenessTest {
     }
 
     @Test
-    void publicApiChecksRejectInternalDomainValuesInGenericSignatures() {
+    void publicApiChecksAcceptTheRoleContractAndRejectOtherInternalDomainValues() {
         JavaClasses classes = new ClassFileImporter().importClasses(UserAccessQuery.class, Role.class);
-        assertThat(PublicApiBoundaryScanner.scan(classes)).anySatisfy(violation -> {
+        assertThat(PublicApiBoundaryScanner.scan(classes)).isEmpty();
+
+        JavaClasses internalClasses = new ClassFileImporter().importClasses(
+                md.eduincluziv.user.api.IllegalUserDomainApiFixture.class, AccountStatus.class);
+        assertThat(PublicApiBoundaryScanner.scan(internalClasses)).anySatisfy(violation -> {
             assertThat(violation.ruleId()).isEqualTo("ARCH-04");
-            assertThat(violation.source()).isEqualTo(UserAccessQuery.class.getName());
-            assertThat(violation.target()).isEqualTo(Role.class.getName());
+            assertThat(violation.source())
+                    .isEqualTo(md.eduincluziv.user.api.IllegalUserDomainApiFixture.class.getName());
+            assertThat(violation.target()).isEqualTo(AccountStatus.class.getName());
         });
     }
 

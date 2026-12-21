@@ -18,7 +18,7 @@ import md.eduincluziv.assessment.entity.Assessment;
 import md.eduincluziv.assessment.mapper.AssessmentMapper;
 import md.eduincluziv.assessment.repository.AssessmentRepository;
 import md.eduincluziv.assessment.validator.AssessmentValidator;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.session.domain.ActivityType;
@@ -54,7 +54,7 @@ class Phase4VersionConflictTest {
                 .thenReturn(Optional.of(assessment));
 
         AssessmentService service = new AssessmentService(assessments, mock(StudentRepository.class), accessPolicy,
-                new AssessmentValidator(), new AssessmentMapper(), mock(AuditService.class),
+                new AssessmentValidator(), new AssessmentMapper(), mock(AuditRecorder.class),
                 java.time.Clock.fixed(now, java.time.ZoneOffset.UTC));
         UpdateAssessmentRequest staleRequest = new UpdateAssessmentRequest(AssessmentType.STAP,
                 LocalDate.of(2026, 1, 2), "Stale replacement", null, null, null, null, 1L);
@@ -88,7 +88,7 @@ class Phase4VersionConflictTest {
 
         ProfessionalSessionService service = new ProfessionalSessionService(sessions, participants, students,
                 accessPolicy, new ProfessionalSessionValidator(), new ProfessionalSessionMapper(),
-                mock(AuditService.class), java.time.Clock.fixed(now, java.time.ZoneOffset.UTC));
+                mock(AuditRecorder.class), java.time.Clock.fixed(now, java.time.ZoneOffset.UTC));
         UpdateProfessionalSessionRequest staleRequest = new UpdateProfessionalSessionRequest(SessionType.INDIVIDUAL,
                 ActivityType.EDUCATIONAL_ACTIVITY, LocalDate.of(2026, 1, 2), LocalTime.of(10, 0), 45,
                 null, null, "Stale topic", "Stale description", null, List.of(student.getId()), 1L);
@@ -103,7 +103,7 @@ class Phase4VersionConflictTest {
 
     private AuthenticatedUser actor(UUID specialistId) {
         return new AuthenticatedUser(specialistId, "specialist@example.org", "Specialist", "hash",
-                md.eduincluziv.user.domain.Role.PSYCHOLOGIST);
+                md.eduincluziv.user.api.Role.PSYCHOLOGIST);
     }
 
     private Student student(UUID specialistId, Instant now) {

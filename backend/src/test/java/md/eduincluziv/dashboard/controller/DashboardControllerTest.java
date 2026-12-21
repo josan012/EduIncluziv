@@ -10,7 +10,7 @@ import java.util.UUID;
 import md.eduincluziv.dashboard.dto.AdministratorDashboardResponse;
 import md.eduincluziv.dashboard.service.DashboardService;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
 
 class DashboardControllerTest {

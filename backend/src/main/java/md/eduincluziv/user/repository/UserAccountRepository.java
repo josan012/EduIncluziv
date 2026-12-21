@@ -1,12 +1,13 @@
 package md.eduincluziv.user.repository;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import md.eduincluziv.user.entity.UserAccount;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import md.eduincluziv.user.domain.AccountStatus;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import jakarta.persistence.LockModeType;
@@ -33,6 +34,9 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
     Page<UserAccount> findByEmailContainingIgnoreCaseOrDisplayNameContainingIgnoreCase(
             String email, String displayName, Pageable pageable);
 
+    @Query("select user.id as id, user.displayName as displayName from UserAccount user where user.id in :userIds")
+    List<UserDisplayNameProjection> findDisplayNamesByIdIn(@Param("userIds") Set<UUID> userIds);
+
     @Query(value = "select count(*) as \"registeredAccounts\", "
             + "count(*) filter (where account_status = 'SUSPENDED') as \"suspendedAccounts\", "
             + "count(*) filter (where account_status = 'ACTIVE' and role_code = 'NO_ROLE') as \"awaitingRoleAssignment\", "
@@ -43,4 +47,10 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
             + "count(*) filter (where role_code = 'NO_ROLE') as \"usersWithoutRole\" "
             + "from user_accounts", nativeQuery = true)
     AdminDashboardCountsProjection findDashboardCounts();
+
+    interface UserDisplayNameProjection {
+        UUID getId();
+
+        String getDisplayName();
+    }
 }

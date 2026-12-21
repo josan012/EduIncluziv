@@ -13,7 +13,7 @@ import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.infrastructure.DocumentStorage;
 import md.eduincluziv.regulation.domain.RegulationCategory;
@@ -24,8 +24,8 @@ import md.eduincluziv.regulation.entity.Regulation;
 import md.eduincluziv.regulation.repository.RegulationRepository;
 import md.eduincluziv.regulation.repository.RegulationSpecifications;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -50,13 +50,13 @@ public class RegulationService {
     private static final Set<Role> ACTIVE_ROLES = Set.copyOf(EnumSet.allOf(Role.class));
 
     private final RegulationRepository regulations;
-    private final UserAccessService access;
+    private final UserAccessQuery access;
     private final DocumentStorage storage;
     private final Clock clock;
-    private final AuditService audit;
+    private final AuditRecorder audit;
 
-    public RegulationService(RegulationRepository regulations, UserAccessService access, DocumentStorage storage,
-                             Clock clock, AuditService audit) {
+    public RegulationService(RegulationRepository regulations, UserAccessQuery access, DocumentStorage storage,
+                             Clock clock, AuditRecorder audit) {
         this.regulations = regulations;
         this.access = access;
         this.storage = storage;

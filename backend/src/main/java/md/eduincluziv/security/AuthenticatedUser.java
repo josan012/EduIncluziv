@@ -4,7 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import md.eduincluziv.common.security.ActorIdentity;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.entity.UserAccount;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

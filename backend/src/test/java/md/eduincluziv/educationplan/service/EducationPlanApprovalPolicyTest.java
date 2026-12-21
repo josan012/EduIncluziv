@@ -10,7 +10,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.educationplan.domain.ActivePlanState;
 import md.eduincluziv.educationplan.domain.ArchivedPlanState;
@@ -34,7 +34,7 @@ import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.entity.Student;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.service.StudentAccessPolicy;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -60,7 +60,7 @@ class EducationPlanApprovalPolicyTest {
                 new EducationPlanStateResolver(List.of(new DraftPlanState(), new PendingApprovalPlanState(),
                         new ActivePlanState(), new CompletedPlanState(), new ArchivedPlanState())),
                 new EducationPlanValidator(), mock(EducationPlanMapper.class), mock(ObjectiveMapper.class),
-                mock(ProgressEntryMapper.class), mock(AuditService.class), Clock.systemUTC());
+                mock(ProgressEntryMapper.class), mock(AuditRecorder.class), Clock.systemUTC());
 
         assertThatThrownBy(() -> service.transition(actor, planId,
                 new PlanTransitionRequest(PlanTransitionAction.APPROVE, 0L)))

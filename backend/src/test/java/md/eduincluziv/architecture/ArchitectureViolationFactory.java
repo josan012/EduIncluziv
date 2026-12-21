@@ -96,11 +96,6 @@ final class ArchitectureViolationFactory {
             }
             return "Move bootstrap and security access behind approved User/Auth application contracts; retain only documented framework wiring that does not touch business persistence internals.";
         }
-        if ("ARCH-04".equals(ruleId)
-                && "md.eduincluziv.user.event.UserRoleChangedEvent".equals(source)
-                && "md.eduincluziv.user.domain.Role".equals(target)) {
-            return "Move the role value into the User public contract and migrate the role-change event payload together; preserve after-commit timing and event semantics.";
-        }
         if ("ARCH-08".equals(ruleId)) {
             return "Keep third-party integration calls behind the named adapter or port boundary and verify the adapter contract with its existing behavior tests.";
         }

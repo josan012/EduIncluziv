@@ -10,8 +10,8 @@ import java.util.UUID;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.repository.StudentSpecialistAssignmentRepository;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -22,7 +22,7 @@ class StudentAccessPolicyTest {
         UUID userId = UUID.randomUUID();
         UUID studentId = UUID.randomUUID();
         AuthenticatedUser actor = new AuthenticatedUser(userId, "worker@example.org", "Worker", "", Role.PSYCHOLOGIST);
-        UserAccessService users = mock(UserAccessService.class);
+        UserAccessQuery users = mock(UserAccessQuery.class);
         StudentSpecialistAssignmentRepository assignments = mock(StudentSpecialistAssignmentRepository.class);
         when(users.requireActiveRole(userId, java.util.Set.of(
                 Role.PSYCHOLOGIST, Role.PSYCHOPEDAGOGUE, Role.SUPPORT_TEACHER))).thenReturn(Role.PSYCHOLOGIST);

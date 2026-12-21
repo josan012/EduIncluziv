@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.domain.StudentStatus;
@@ -20,8 +20,8 @@ import md.eduincluziv.student.entity.StudentSpecialistAssignment;
 import md.eduincluziv.student.repository.SchoolClassRepository;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.repository.StudentSpecialistAssignmentRepository;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -40,13 +40,13 @@ public class StudentService {
     private final SchoolClassRepository classes;
     private final StudentSpecialistAssignmentRepository assignments;
     private final StudentAccessPolicy accessPolicy;
-    private final UserAccessService users;
-    private final AuditService audit;
+    private final UserAccessQuery users;
+    private final AuditRecorder audit;
     private final Clock clock;
 
     public StudentService(StudentRepository students, SchoolClassRepository classes,
                           StudentSpecialistAssignmentRepository assignments, StudentAccessPolicy accessPolicy,
-                          UserAccessService users, AuditService audit, Clock clock) {
+                          UserAccessQuery users, AuditRecorder audit, Clock clock) {
         this.students = students;
         this.classes = classes;
         this.assignments = assignments;

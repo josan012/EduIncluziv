@@ -2,7 +2,7 @@ package md.eduincluziv.dashboard.dto;
 
 import java.time.Instant;
 import java.util.Map;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 
 public record AdministratorDashboardResponse(Role role, String heading, Instant generatedAt,
                                               long registeredAccounts, long awaitingRoleAssignment,

@@ -12,13 +12,14 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.common.event.AfterCommitEventPublisher;
 import java.util.Set;
 import md.eduincluziv.security.SessionRevocationService;
 import md.eduincluziv.user.domain.AccountStatus;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import md.eduincluziv.user.entity.UserAccount;
 import md.eduincluziv.user.repository.UserAccountRepository;
 import org.junit.jupiter.api.Test;
@@ -28,9 +29,9 @@ class UserAdministrationServiceTest {
 
     private final UserAccountRepository users = org.mockito.Mockito.mock(UserAccountRepository.class);
     private final SessionRevocationService sessions = org.mockito.Mockito.mock(SessionRevocationService.class);
-    private final AuditService audit = org.mockito.Mockito.mock(AuditService.class);
+    private final AuditRecorder audit = org.mockito.Mockito.mock(AuditRecorder.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
-    private final UserAccessService access = org.mockito.Mockito.mock(UserAccessService.class);
+    private final UserAccessQuery access = org.mockito.Mockito.mock(UserAccessQuery.class);
     private final UserAdministrationService service = new UserAdministrationService(users, sessions, audit, clock,
             org.mockito.Mockito.mock(AfterCommitEventPublisher.class), access);
 

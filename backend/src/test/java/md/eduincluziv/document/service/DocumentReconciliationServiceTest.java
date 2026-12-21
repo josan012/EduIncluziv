@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.document.domain.DocumentCategory;
 import md.eduincluziv.document.domain.DocumentStatus;
 import md.eduincluziv.document.entity.DocumentRecord;
@@ -18,7 +18,7 @@ import md.eduincluziv.document.infrastructure.StorageReferenceCatalog;
 import md.eduincluziv.document.repository.DocumentRepository;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.service.StudentAccessPolicy;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
 
 class DocumentReconciliationServiceTest {
@@ -28,7 +28,7 @@ class DocumentReconciliationServiceTest {
         DocumentStorage storage = mock(DocumentStorage.class);
         StorageReferenceCatalog references = mock(StorageReferenceCatalog.class);
         StudentAccessPolicy access = mock(StudentAccessPolicy.class);
-        AuditService audit = mock(AuditService.class);
+        AuditRecorder audit = mock(AuditRecorder.class);
         String knownKey = UUID.randomUUID().toString();
         String orphanKey = UUID.randomUUID().toString();
         DocumentRecord missing = new DocumentRecord(knownKey, "confidential.pdf", "application/pdf", 10,
@@ -67,7 +67,7 @@ class DocumentReconciliationServiceTest {
         AuthenticatedUser admin = new AuthenticatedUser(UUID.randomUUID(), "admin@example.org", "Admin", "hash",
                 Role.ADMIN);
 
-        var result = new DocumentReconciliationService(documents, storage, references, access, mock(AuditService.class))
+        var result = new DocumentReconciliationService(documents, storage, references, access, mock(AuditRecorder.class))
                 .reconcile(admin);
 
         assertThat(result.orphanFilesDeleted()).isZero();
@@ -88,7 +88,7 @@ class DocumentReconciliationServiceTest {
         AuthenticatedUser admin = new AuthenticatedUser(UUID.randomUUID(), "admin@example.org", "Admin", "hash",
                 Role.ADMIN);
 
-        var result = new DocumentReconciliationService(documents, storage, references, access, mock(AuditService.class))
+        var result = new DocumentReconciliationService(documents, storage, references, access, mock(AuditRecorder.class))
                 .reconcile(admin);
 
         assertThat(result.orphanFilesDeleted()).isZero();

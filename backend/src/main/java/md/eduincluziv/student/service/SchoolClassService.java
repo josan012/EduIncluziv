@@ -2,15 +2,15 @@ package md.eduincluziv.student.service;
 
 import java.time.Clock;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.dto.SchoolClassRequest;
 import md.eduincluziv.student.dto.SchoolClassResponse;
 import md.eduincluziv.student.entity.SchoolClass;
 import md.eduincluziv.student.repository.SchoolClassRepository;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -26,11 +26,11 @@ public class SchoolClassService {
             Role.ADMIN, Role.PSYCHOLOGIST, Role.PSYCHOPEDAGOGUE, Role.SUPPORT_TEACHER);
 
     private final SchoolClassRepository classes;
-    private final UserAccessService users;
-    private final AuditService audit;
+    private final UserAccessQuery users;
+    private final AuditRecorder audit;
     private final Clock clock;
 
-    public SchoolClassService(SchoolClassRepository classes, UserAccessService users, AuditService audit, Clock clock) {
+    public SchoolClassService(SchoolClassRepository classes, UserAccessQuery users, AuditRecorder audit, Clock clock) {
         this.classes = classes;
         this.users = users;
         this.audit = audit;

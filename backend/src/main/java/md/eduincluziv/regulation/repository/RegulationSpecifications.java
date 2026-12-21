@@ -7,7 +7,7 @@ import jakarta.persistence.criteria.Predicate;
 import md.eduincluziv.regulation.domain.RegulationCategory;
 import md.eduincluziv.regulation.domain.RegulationStatus;
 import md.eduincluziv.regulation.entity.Regulation;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.springframework.data.jpa.domain.Specification;
 
 public final class RegulationSpecifications {

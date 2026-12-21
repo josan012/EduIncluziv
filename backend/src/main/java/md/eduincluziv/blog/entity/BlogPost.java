@@ -16,7 +16,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import md.eduincluziv.blog.domain.BlogPostStatus;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 
 @Entity
 @Table(name = "blog_posts")

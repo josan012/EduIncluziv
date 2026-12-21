@@ -10,8 +10,8 @@ import md.eduincluziv.notification.dto.NotificationResponse;
 import md.eduincluziv.notification.entity.Notification;
 import md.eduincluziv.notification.repository.NotificationRepository;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -25,10 +25,10 @@ public class NotificationService {
     private static final int MAX_PAGE_SIZE = 100;
     private static final Set<Role> ACTIVE_ROLES = Set.copyOf(EnumSet.allOf(Role.class));
     private final NotificationRepository notifications;
-    private final UserAccessService access;
+    private final UserAccessQuery access;
     private final Clock clock;
 
-    public NotificationService(NotificationRepository notifications, UserAccessService access, Clock clock) {
+    public NotificationService(NotificationRepository notifications, UserAccessQuery access, Clock clock) {
         this.notifications = notifications; this.access = access; this.clock = clock;
     }
 

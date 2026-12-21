@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 
 public record CreateUserRequest(
         @NotBlank @Email @Size(max = 320) String email,

@@ -18,7 +18,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import md.eduincluziv.regulation.domain.RegulationCategory;
 import md.eduincluziv.regulation.domain.RegulationStatus;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 
 @Entity
 @Table(name = "regulations")

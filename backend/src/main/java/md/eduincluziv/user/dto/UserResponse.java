@@ -3,7 +3,7 @@ package md.eduincluziv.user.dto;
 import java.time.Instant;
 import java.util.UUID;
 import md.eduincluziv.user.domain.AccountStatus;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 
 public record UserResponse(
         UUID id,

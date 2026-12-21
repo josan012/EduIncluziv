@@ -14,7 +14,7 @@ import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.session.service.ProfessionalSessionService;
 import md.eduincluziv.student.dto.StudentResponse;
 import md.eduincluziv.student.service.StudentService;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Page;

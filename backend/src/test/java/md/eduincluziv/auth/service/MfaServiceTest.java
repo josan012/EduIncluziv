@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.OptionalLong;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.auth.domain.MfaCredentialStatus;
 import md.eduincluziv.auth.entity.MfaCredential;
 import md.eduincluziv.auth.repository.MfaCredentialRepository;
@@ -44,7 +44,7 @@ class MfaServiceTest {
         when(tokens.generateRecoveryCode()).thenReturn("RECOVERY-CODE");
         when(tokens.sha256("RECOVERY-CODE")).thenReturn("recovery-hash");
         MfaService service = new MfaService(users, credentials, recoveryCodes, cipher, totp, tokens,
-                mock(PasswordEncoder.class), mock(AuditService.class), Clock.fixed(now, ZoneOffset.UTC));
+                mock(PasswordEncoder.class), mock(AuditRecorder.class), Clock.fixed(now, ZoneOffset.UTC));
 
         service.confirmEnrollment(detached, "123456");
 

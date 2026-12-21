@@ -6,7 +6,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.appointment.entity.Appointment;
 import md.eduincluziv.appointment.repository.AppointmentRepository;
 import md.eduincluziv.dashboard.dto.AdministratorDashboardResponse;
@@ -20,10 +20,10 @@ import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.domain.StudentStatus;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.repository.StudentStatusCountProjection;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.repository.AdminDashboardCountsProjection;
 import md.eduincluziv.user.repository.UserAccountRepository;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,17 +34,17 @@ public class DashboardService {
     private static final Set<Role> DASHBOARD_ROLES = Set.of(Role.ADMIN, Role.PSYCHOLOGIST,
             Role.PSYCHOPEDAGOGUE, Role.SUPPORT_TEACHER);
 
-    private final UserAccessService access;
+    private final UserAccessQuery access;
     private final ReportModuleFactoryRegistry roleComponents;
     private final StudentRepository students;
     private final AppointmentRepository appointments;
     private final UserAccountRepository users;
-    private final AuditService audit;
+    private final AuditRecorder audit;
     private final Clock clock;
 
-    public DashboardService(UserAccessService access, ReportModuleFactoryRegistry roleComponents,
+    public DashboardService(UserAccessQuery access, ReportModuleFactoryRegistry roleComponents,
                             StudentRepository students, AppointmentRepository appointments,
-                            UserAccountRepository users, AuditService audit, Clock clock) {
+                            UserAccountRepository users, AuditRecorder audit, Clock clock) {
         this.access = access;
         this.roleComponents = roleComponents;
         this.students = students;

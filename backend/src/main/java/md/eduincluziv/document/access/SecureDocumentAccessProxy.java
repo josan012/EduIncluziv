@@ -2,7 +2,7 @@ package md.eduincluziv.document.access;
 
 import java.io.IOException;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.domain.DocumentStatus;
 import md.eduincluziv.document.domain.DocumentScanStatus;
@@ -22,16 +22,16 @@ public final class SecureDocumentAccessProxy implements DocumentAccess {
     private final DocumentAccess delegate;
     private final DocumentRepository documents;
     private final StudentAccessPolicy accessPolicy;
-    private final AuditService audit;
+    private final AuditRecorder audit;
 
     @Autowired
     public SecureDocumentAccessProxy(DocumentRepository documents, DocumentStorage storage,
-                                     StudentAccessPolicy accessPolicy, AuditService audit) {
+                                     StudentAccessPolicy accessPolicy, AuditRecorder audit) {
         this(new DefaultDocumentAccess(documents, storage), documents, accessPolicy, audit);
     }
 
     SecureDocumentAccessProxy(DocumentAccess delegate, DocumentRepository documents,
-                              StudentAccessPolicy accessPolicy, AuditService audit) {
+                              StudentAccessPolicy accessPolicy, AuditRecorder audit) {
         this.delegate = delegate;
         this.documents = documents;
         this.accessPolicy = accessPolicy;

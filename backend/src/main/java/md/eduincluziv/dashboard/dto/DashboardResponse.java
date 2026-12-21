@@ -3,7 +3,7 @@ package md.eduincluziv.dashboard.dto;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.time.Instant;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "dashboardType")
 @JsonSubTypes({

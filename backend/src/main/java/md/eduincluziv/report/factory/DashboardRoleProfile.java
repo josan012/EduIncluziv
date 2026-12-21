@@ -1,7 +1,7 @@
 package md.eduincluziv.report.factory;
 
 import md.eduincluziv.report.domain.ReportType;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 
 /** Dashboard role product supplied by the existing Phase 8 role-specific component family. */
 public record DashboardRoleProfile(Role role, ReportType reportType, String heading) {

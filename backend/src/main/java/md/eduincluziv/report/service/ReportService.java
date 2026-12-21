@@ -7,7 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.infrastructure.DocumentStorage;
 import md.eduincluziv.report.domain.ReportDataContext;
@@ -56,13 +56,13 @@ public class ReportService {
     private final ReportCreatorRegistry creators;
     private final ReportRenderer renderer;
     private final DocumentStorage storage;
-    private final AuditService audit;
+    private final AuditRecorder audit;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
     public ReportService(ReportRepository reports, StudentRepository students, StudentAccessPolicy access,
             ReportPeriodStrategyRegistry periods, ReportModuleFactoryRegistry modules, ReportCreatorRegistry creators,
-            ReportRenderer renderer, DocumentStorage storage, AuditService audit, Clock clock,
+            ReportRenderer renderer, DocumentStorage storage, AuditRecorder audit, Clock clock,
             ApplicationEventPublisher events) {
         this.reports = reports; this.students = students; this.access = access; this.periods = periods;
         this.modules = modules; this.creators = creators; this.renderer = renderer; this.storage = storage;

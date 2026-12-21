@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import md.eduincluziv.assessment.repository.AssessmentRepository;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.infrastructure.DocumentStorage;
 import md.eduincluziv.report.domain.AnnualReportPeriodStrategy;
@@ -52,7 +52,7 @@ import md.eduincluziv.student.domain.StudentStatus;
 import md.eduincluziv.student.entity.Student;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.service.StudentAccessPolicy;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
@@ -209,7 +209,7 @@ class ReportServiceSecurityTest {
         when(repos.reports.findByIdAndStatus(reportId, ReportStatus.READY)).thenReturn(Optional.of(report));
         var storage = mock(DocumentStorage.class);
         when(storage.read(anyString())).thenReturn(new java.io.ByteArrayInputStream("private pdf".getBytes()));
-        var audit = mock(AuditService.class);
+        var audit = mock(AuditRecorder.class);
         var service = service(repos, mock(StudentAccessPolicy.class), mock(ReportRenderer.class), storage,
                 mock(ApplicationEventPublisher.class), audit);
 
@@ -353,10 +353,10 @@ class ReportServiceSecurityTest {
     }
     private ReportService service(Repos repos, StudentAccessPolicy access, ReportRenderer renderer,
                                   DocumentStorage storage, ApplicationEventPublisher events) {
-        return service(repos, access, renderer, storage, events, mock(AuditService.class));
+        return service(repos, access, renderer, storage, events, mock(AuditRecorder.class));
     }
     private ReportService service(Repos repos, StudentAccessPolicy access, ReportRenderer renderer,
-                                  DocumentStorage storage, ApplicationEventPublisher events, AuditService audit) {
+                                  DocumentStorage storage, ApplicationEventPublisher events, AuditRecorder audit) {
         var assessment = repos.assessments; var session = repos.sessions;
         var moduleRegistry = new ReportModuleFactoryRegistry(List.of(
                 new PsychologistModuleFactory(assessment, session),

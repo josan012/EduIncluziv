@@ -8,7 +8,7 @@ import md.eduincluziv.appointment.domain.AppointmentActivityType;
 import md.eduincluziv.appointment.domain.AppointmentDraft;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
 
 class AppointmentTimeValidatorTest {

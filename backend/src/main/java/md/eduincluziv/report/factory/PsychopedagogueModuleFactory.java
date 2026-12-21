@@ -1,7 +1,7 @@
 package md.eduincluziv.report.factory;
 
 import md.eduincluziv.report.domain.ReportType;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import md.eduincluziv.assessment.repository.AssessmentRepository;
 import md.eduincluziv.session.repository.ProfessionalSessionRepository;
 import org.springframework.stereotype.Component;

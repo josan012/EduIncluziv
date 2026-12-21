@@ -3,11 +3,12 @@ package md.eduincluziv.user.service;
 import java.time.Clock;
 import java.util.UUID;
 import md.eduincluziv.common.event.AfterCommitEventPublisher;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.common.security.SessionRevoker;
+import md.eduincluziv.user.api.UserAccessQuery;
 import md.eduincluziv.user.domain.AccountStatus;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.dto.UserResponse;
 import md.eduincluziv.user.entity.UserAccount;
 import md.eduincluziv.user.repository.UserAccountRepository;
@@ -26,17 +27,17 @@ public class UserAdministrationService {
 
     private final UserAccountRepository users;
     private final SessionRevoker sessionRevocationService;
-    private final AuditService auditService;
+    private final AuditRecorder auditService;
     private final Clock clock;
     private final AfterCommitEventPublisher events;
-    private final UserAccessService access;
+    private final UserAccessQuery access;
 
     public UserAdministrationService(UserAccountRepository users,
                                      SessionRevoker sessionRevocationService,
-                                     AuditService auditService,
+                                     AuditRecorder auditService,
                                      Clock clock,
                                      AfterCommitEventPublisher events,
-                                     UserAccessService access) {
+                                     UserAccessQuery access) {
         this.users = users;
         this.sessionRevocationService = sessionRevocationService;
         this.auditService = auditService;

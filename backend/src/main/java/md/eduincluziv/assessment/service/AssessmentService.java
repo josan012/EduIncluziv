@@ -11,7 +11,7 @@ import md.eduincluziv.assessment.entity.Assessment;
 import md.eduincluziv.assessment.mapper.AssessmentMapper;
 import md.eduincluziv.assessment.repository.AssessmentRepository;
 import md.eduincluziv.assessment.validator.AssessmentValidator;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.entity.Student;
@@ -32,12 +32,12 @@ public class AssessmentService {
     private final StudentAccessPolicy accessPolicy;
     private final AssessmentValidator validator;
     private final AssessmentMapper mapper;
-    private final AuditService audit;
+    private final AuditRecorder audit;
     private final Clock clock;
 
     public AssessmentService(AssessmentRepository assessments, StudentRepository students,
                              StudentAccessPolicy accessPolicy, AssessmentValidator validator, AssessmentMapper mapper,
-                             AuditService audit, Clock clock) {
+                             AuditRecorder audit, Clock clock) {
         this.assessments = assessments;
         this.students = students;
         this.accessPolicy = accessPolicy;

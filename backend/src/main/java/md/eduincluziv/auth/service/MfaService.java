@@ -3,7 +3,7 @@ package md.eduincluziv.auth.service;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.auth.domain.MfaCredentialStatus;
 import md.eduincluziv.auth.dto.MfaConfirmationResponse;
 import md.eduincluziv.auth.dto.MfaEnrollmentResponse;
@@ -32,13 +32,13 @@ public class MfaService {
     private final TotpService totpService;
     private final TokenGenerator tokenGenerator;
     private final PasswordEncoder passwordEncoder;
-    private final AuditService auditService;
+    private final AuditRecorder auditService;
     private final Clock clock;
 
     public MfaService(UserAccountRepository users, MfaCredentialRepository credentials,
                       MfaRecoveryCodeRepository recoveryCodes, MfaSecretCipher cipher,
                       TotpService totpService, TokenGenerator tokenGenerator,
-                      PasswordEncoder passwordEncoder, AuditService auditService, Clock clock) {
+                      PasswordEncoder passwordEncoder, AuditRecorder auditService, Clock clock) {
         this.users = users;
         this.credentials = credentials;
         this.recoveryCodes = recoveryCodes;

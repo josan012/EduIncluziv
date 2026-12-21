@@ -34,7 +34,7 @@ import md.eduincluziv.audit.service.AuditService;
 import md.eduincluziv.config.TimeConfiguration;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.common.exception.ApiException;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.entity.UserAccount;
 import md.eduincluziv.user.repository.UserAccountRepository;
 import org.junit.jupiter.api.Test;

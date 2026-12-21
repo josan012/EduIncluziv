@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.educationplan.domain.EducationPlanState;
 import md.eduincluziv.educationplan.domain.EducationPlanLifecycle;
@@ -61,7 +61,7 @@ public class EducationPlanService {
     private final EducationPlanMapper planMapper;
     private final ObjectiveMapper objectiveMapper;
     private final ProgressEntryMapper progressMapper;
-    private final AuditService audit;
+    private final AuditRecorder audit;
     private final Clock clock;
 
     public EducationPlanService(EducationPlanRepository plans, ObjectiveRepository objectives,
@@ -69,7 +69,7 @@ public class EducationPlanService {
                                 StudentAccessPolicy accessPolicy, EducationPlanStateResolver stateResolver,
                                 EducationPlanValidator validator, EducationPlanMapper planMapper,
                                 ObjectiveMapper objectiveMapper, ProgressEntryMapper progressMapper,
-                                AuditService audit, Clock clock) {
+                                AuditRecorder audit, Clock clock) {
         this.plans = plans;
         this.objectives = objectives;
         this.progressEntries = progressEntries;

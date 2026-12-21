@@ -15,7 +15,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.UUID;
 import java.util.List;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.domain.StudentStatus;
 import md.eduincluziv.student.dto.CreateStudentRequest;
@@ -24,8 +24,8 @@ import md.eduincluziv.student.entity.StudentSpecialistAssignment;
 import md.eduincluziv.student.repository.SchoolClassRepository;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.repository.StudentSpecialistAssignmentRepository;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -44,8 +44,8 @@ class StudentServiceTest {
             when(students.findAllVisibleStudents(any(), any(), any(), anyBoolean(), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of()));
             StudentService service = new StudentService(students, mock(SchoolClassRepository.class),
-                    mock(StudentSpecialistAssignmentRepository.class), policy, mock(UserAccessService.class),
-                    mock(AuditService.class), Clock.systemUTC());
+                    mock(StudentSpecialistAssignmentRepository.class), policy, mock(UserAccessQuery.class),
+                    mock(AuditRecorder.class), Clock.systemUTC());
 
             service.findAssigned(actor, null, StudentStatus.NORMAL, null, false, 0, 25);
 
@@ -72,7 +72,7 @@ class StudentServiceTest {
         when(assignments.saveAndFlush(any(StudentSpecialistAssignment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         StudentService service = new StudentService(students, mock(SchoolClassRepository.class), assignments,
-                policy, mock(UserAccessService.class), mock(AuditService.class), Clock.fixed(now, ZoneOffset.UTC));
+                policy, mock(UserAccessQuery.class), mock(AuditRecorder.class), Clock.fixed(now, ZoneOffset.UTC));
 
         var response = service.create(actor, new CreateStudentRequest(" reg-002 ", "Mihai", "Ionescu",
                 LocalDate.of(2014, 3, 2), StudentStatus.AT_RISK, null));

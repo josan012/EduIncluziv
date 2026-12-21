@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.blog.domain.BlogPostStatus;
 import md.eduincluziv.blog.dto.BlogAttachmentResponse;
 import md.eduincluziv.blog.entity.BlogAttachment;
@@ -22,8 +22,8 @@ import md.eduincluziv.blog.repository.BlogPostRepository;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.infrastructure.DocumentStorage;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -50,18 +50,18 @@ public class BlogAttachmentService {
 
     private final BlogPostRepository posts;
     private final BlogAttachmentRepository attachments;
-    private final UserAccessService access;
+    private final UserAccessQuery access;
     private final DocumentStorage storage;
     private final Clock clock;
-    private final AuditService audit;
+    private final AuditRecorder audit;
 
     public BlogAttachmentService(
             BlogPostRepository posts,
             BlogAttachmentRepository attachments,
-            UserAccessService access,
+            UserAccessQuery access,
             DocumentStorage storage,
             Clock clock,
-            AuditService audit) {
+            AuditRecorder audit) {
         this.posts = posts;
         this.attachments = attachments;
         this.access = access;

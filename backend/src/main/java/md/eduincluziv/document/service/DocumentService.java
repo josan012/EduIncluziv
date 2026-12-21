@@ -7,7 +7,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.HexFormat;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.access.DocumentAccess;
 import md.eduincluziv.document.domain.DocumentCategory;
@@ -45,12 +45,12 @@ public class DocumentService {
     private final DocumentValidationChain validation;
     private final DocumentStorage storage;
     private final DocumentAccess protectedAccess;
-    private final AuditService audit;
+    private final AuditRecorder audit;
     private final Clock clock;
 
     public DocumentService(DocumentRepository documents, StudentRepository students, StudentAccessPolicy accessPolicy,
                            DocumentValidationChain validation, DocumentStorage storage, DocumentAccess protectedAccess,
-                           AuditService audit, Clock clock) {
+                           AuditRecorder audit, Clock clock) {
         this.documents = documents;
         this.students = students;
         this.accessPolicy = accessPolicy;

@@ -46,6 +46,7 @@ final class ArchitecturePackages {
             "md.eduincluziv.report.event.ReportGeneratedEvent");
 
     static final Set<String> APPROVED_SHARED_CONTRACT_TYPES = Set.of(
+            "md.eduincluziv.common.audit.AuditRecorder",
             "md.eduincluziv.common.event.AfterCommitEventPublisher",
             "md.eduincluziv.common.event.DomainEvent",
             "md.eduincluziv.common.exception.ApiException",

@@ -40,7 +40,7 @@ import md.eduincluziv.student.entity.StudentSpecialistAssignment;
 import md.eduincluziv.student.repository.StudentRepository;
 import md.eduincluziv.student.repository.StudentSpecialistAssignmentRepository;
 import md.eduincluziv.student.service.StudentAccessPolicy;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import md.eduincluziv.user.entity.UserAccount;
 import md.eduincluziv.user.repository.UserAccountRepository;
 import md.eduincluziv.user.service.UserAccessService;

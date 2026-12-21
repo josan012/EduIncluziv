@@ -13,7 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.auth.repository.AuthActionTokenRepository;
 import md.eduincluziv.auth.dto.ChangePasswordRequest;
 import md.eduincluziv.auth.dto.RegistrationRequest;
@@ -41,7 +41,7 @@ class AuthServiceTest {
         AuthActionTokenRepository tokens = mock(AuthActionTokenRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         SessionRevoker revoker = mock(SessionRevoker.class);
-        AuditService audit = mock(AuditService.class);
+        AuditRecorder audit = mock(AuditRecorder.class);
         UserAccount user = UserAccount.initialAdministrator("user@example.org", "old-hash", "User",
                 Instant.parse("2026-01-01T00:00:00Z"));
         when(users.findForUpdateById(user.getId())).thenReturn(Optional.of(user));
@@ -75,7 +75,7 @@ class AuthServiceTest {
         AuthService service = new AuthService(users, mock(AuthActionTokenRepository.class),
                 mock(AuthenticationManager.class), mock(SecurityContextRepository.class),
                 mock(UserDetailsService.class), encoder, mock(TokenGenerator.class),
-                mock(EmailGateway.class), mock(MfaService.class), revoker, mock(AuditService.class),
+                mock(EmailGateway.class), mock(MfaService.class), revoker, mock(AuditRecorder.class),
                 Clock.systemUTC(), "https://frontend.example.org");
 
         ApiException exception = assertThrows(ApiException.class,
@@ -103,7 +103,7 @@ class AuthServiceTest {
         AuthService service = new AuthService(users, tokens, mock(AuthenticationManager.class),
                 mock(SecurityContextRepository.class), mock(UserDetailsService.class), passwordEncoder,
                 tokenGenerator, emailGateway, mock(MfaService.class), mock(SessionRevocationService.class),
-                mock(AuditService.class), Clock.system(ZoneOffset.UTC), "https://frontend.example.org");
+                mock(AuditRecorder.class), Clock.system(ZoneOffset.UTC), "https://frontend.example.org");
 
         service.register(new RegistrationRequest("user@example.org", "long-enough-password", "User"));
 
@@ -126,7 +126,7 @@ class AuthServiceTest {
                 mock(UserAccountRepository.class), mock(AuthActionTokenRepository.class), authenticationManager,
                 mock(SecurityContextRepository.class), mock(UserDetailsService.class), mock(PasswordEncoder.class),
                 mock(TokenGenerator.class), mock(EmailGateway.class), mock(MfaService.class),
-                mock(SessionRevocationService.class), mock(AuditService.class), Clock.system(ZoneOffset.UTC),
+                mock(SessionRevocationService.class), mock(AuditRecorder.class), Clock.system(ZoneOffset.UTC),
                 "https://frontend.example.org");
         String password = "é".repeat(37); // 37 characters but 74 UTF-8 bytes.
 

@@ -12,15 +12,15 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.blog.entity.BlogPost;
 import md.eduincluziv.blog.domain.BlogContentSanitizer;
 import md.eduincluziv.blog.repository.BlogPostRepository;
 import md.eduincluziv.common.event.AfterCommitEventPublisher;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -29,8 +29,8 @@ class BlogPostLifecycleErrorTest {
     @Test
     void repeatedArchiveReturnsConflictWithoutWritingAudit() {
         BlogPostRepository posts = mock(BlogPostRepository.class);
-        UserAccessService access = mock(UserAccessService.class);
-        AuditService audit = mock(AuditService.class);
+        UserAccessQuery access = mock(UserAccessQuery.class);
+        AuditRecorder audit = mock(AuditRecorder.class);
         AfterCommitEventPublisher events = mock(AfterCommitEventPublisher.class);
         UUID actorId = UUID.randomUUID();
         UUID postId = UUID.randomUUID();
@@ -58,7 +58,7 @@ class BlogPostLifecycleErrorTest {
     @Test
     void publishingNonDraftReturnsConflict() {
         BlogPostRepository posts = mock(BlogPostRepository.class);
-        UserAccessService access = mock(UserAccessService.class);
+        UserAccessQuery access = mock(UserAccessQuery.class);
         UUID actorId = UUID.randomUUID();
         UUID postId = UUID.randomUUID();
         AuthenticatedUser actor = new AuthenticatedUser(actorId, "author@example.org", "Author", "", Role.ADMIN);
@@ -67,7 +67,7 @@ class BlogPostLifecycleErrorTest {
         when(access.requireActiveRole(actorId, Set.copyOf(java.util.EnumSet.allOf(Role.class))))
                 .thenReturn(Role.ADMIN);
         when(posts.findById(postId)).thenReturn(Optional.of(post));
-        AuditService audit = mock(AuditService.class);
+        AuditRecorder audit = mock(AuditRecorder.class);
         AfterCommitEventPublisher events = mock(AfterCommitEventPublisher.class);
         BlogPostService service = new BlogPostService(posts, access, mock(BlogContentSanitizer.class),
                 Clock.systemUTC(), events, audit);

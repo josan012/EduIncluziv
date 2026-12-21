@@ -5,7 +5,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.Objects;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.auth.domain.AuthTokenPurpose;
 import md.eduincluziv.auth.dto.LoginResponse;
 import md.eduincluziv.auth.dto.MessageResponse;
@@ -64,7 +64,7 @@ public class AuthService {
     private final EmailGateway emailGateway;
     private final MfaService mfaService;
     private final SessionRevoker sessionRevocationService;
-    private final AuditService auditService;
+    private final AuditRecorder auditService;
     private final Clock clock;
     private final String publicBaseUrl;
 
@@ -78,7 +78,7 @@ public class AuthService {
                        EmailGateway emailGateway,
                        MfaService mfaService,
                        SessionRevoker sessionRevocationService,
-                       AuditService auditService,
+                       AuditRecorder auditService,
                        Clock clock,
                        @Value("${app.public-base-url}") String publicBaseUrl) {
         this.users = users;
@@ -118,7 +118,7 @@ public class AuthService {
         // administrator can provision an account. The user chooses their password after verification.
         users.findById(administratorId)
                 .filter(user -> user.getStatus() == md.eduincluziv.user.domain.AccountStatus.ACTIVE
-                        && user.getRole() == md.eduincluziv.user.domain.Role.ADMIN)
+                        && user.getRole() == md.eduincluziv.user.api.Role.ADMIN)
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED",
                         "You are not authorized to access this resource."));
         String email = UserAccount.normalizeEmail(request.email());

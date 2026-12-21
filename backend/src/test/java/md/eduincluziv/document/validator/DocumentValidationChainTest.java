@@ -14,7 +14,7 @@ import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.domain.DocumentCategory;
 import md.eduincluziv.security.AuthenticatedUser;
 import md.eduincluziv.student.service.StudentAccessPolicy;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;

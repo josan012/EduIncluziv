@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.document.infrastructure.DocumentStorage;
 import md.eduincluziv.regulation.domain.RegulationCategory;
@@ -19,8 +19,8 @@ import md.eduincluziv.regulation.entity.Regulation;
 import md.eduincluziv.regulation.dto.RegulationMetadataRequest;
 import md.eduincluziv.regulation.repository.RegulationRepository;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -29,8 +29,8 @@ class RegulationLifecycleErrorTest {
     @Test
     void updatingArchivedRegulationReturnsConflict() {
         RegulationRepository regulations = mock(RegulationRepository.class);
-        UserAccessService access = mock(UserAccessService.class);
-        AuditService audit = mock(AuditService.class);
+        UserAccessQuery access = mock(UserAccessQuery.class);
+        AuditRecorder audit = mock(AuditRecorder.class);
         UUID actorId = UUID.randomUUID();
         UUID regulationId = UUID.randomUUID();
         AuthenticatedUser actor = new AuthenticatedUser(actorId, "admin@example.org", "Admin", "", Role.ADMIN);
@@ -54,8 +54,8 @@ class RegulationLifecycleErrorTest {
     @Test
     void repeatedArchiveReturnsConflict() {
         RegulationRepository regulations = mock(RegulationRepository.class);
-        UserAccessService access = mock(UserAccessService.class);
-        AuditService audit = mock(AuditService.class);
+        UserAccessQuery access = mock(UserAccessQuery.class);
+        AuditRecorder audit = mock(AuditRecorder.class);
         UUID actorId = UUID.randomUUID();
         UUID regulationId = UUID.randomUUID();
         AuthenticatedUser actor = new AuthenticatedUser(actorId, "admin@example.org", "Admin", "", Role.ADMIN);

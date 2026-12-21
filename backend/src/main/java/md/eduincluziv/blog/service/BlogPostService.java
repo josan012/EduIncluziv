@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
-import md.eduincluziv.audit.service.AuditService;
+import md.eduincluziv.common.audit.AuditRecorder;
 import md.eduincluziv.blog.domain.BlogPostStatus;
 import md.eduincluziv.blog.domain.BlogContentSanitizer;
 import md.eduincluziv.blog.dto.BlogPostResponse;
@@ -17,8 +17,8 @@ import md.eduincluziv.blog.repository.BlogPostSpecifications;
 import md.eduincluziv.common.event.AfterCommitEventPublisher;
 import md.eduincluziv.common.exception.ApiException;
 import md.eduincluziv.security.AuthenticatedUser;
-import md.eduincluziv.user.domain.Role;
-import md.eduincluziv.user.service.UserAccessService;
+import md.eduincluziv.user.api.Role;
+import md.eduincluziv.user.api.UserAccessQuery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -34,14 +34,14 @@ public class BlogPostService {
     private static final Set<Role> ACTIVE_ROLES = Set.copyOf(EnumSet.allOf(Role.class));
 
     private final BlogPostRepository posts;
-    private final UserAccessService access;
+    private final UserAccessQuery access;
     private final BlogContentSanitizer sanitizer;
     private final Clock clock;
     private final AfterCommitEventPublisher events;
-    private final AuditService audit;
+    private final AuditRecorder audit;
 
-    public BlogPostService(BlogPostRepository posts, UserAccessService access, BlogContentSanitizer sanitizer,
-                           Clock clock, AfterCommitEventPublisher events, AuditService audit) {
+    public BlogPostService(BlogPostRepository posts, UserAccessQuery access, BlogContentSanitizer sanitizer,
+                           Clock clock, AfterCommitEventPublisher events, AuditRecorder audit) {
         this.posts = posts;
         this.access = access;
         this.sanitizer = sanitizer;

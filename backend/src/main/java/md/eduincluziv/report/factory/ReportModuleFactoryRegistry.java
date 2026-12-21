@@ -3,7 +3,7 @@ package md.eduincluziv.report.factory;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 import md.eduincluziv.report.domain.ReportType;
 import org.springframework.stereotype.Component;
 

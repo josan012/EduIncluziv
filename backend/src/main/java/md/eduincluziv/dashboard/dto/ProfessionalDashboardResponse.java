@@ -2,7 +2,7 @@ package md.eduincluziv.dashboard.dto;
 
 import java.time.Instant;
 import java.util.List;
-import md.eduincluziv.user.domain.Role;
+import md.eduincluziv.user.api.Role;
 
 public record ProfessionalDashboardResponse(Role role, String heading, Instant generatedAt,
                                             StudentDashboardSummary students,
